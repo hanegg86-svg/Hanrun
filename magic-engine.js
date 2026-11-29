@@ -114,8 +114,10 @@
       if (!gs || distanceDeltaKm <= 0) return;
 
       const maxMp = this.getMaxMp(gs);
-      // Base regen: 60 MP per 1.0 km (6.0 MP per 100m)
-      let regenRate = 60;
+      // Base regen: 60 MP per 1.0 km (6.0 MP per 100m) + Charm Upgrade (+10% per level)
+      const charmLevel = (gs.upgrades && gs.upgrades.charm) || 0;
+      const charmMpMult = 1 + (charmLevel * 0.10);
+      let regenRate = 60 * charmMpMult;
       if (context.isFlowStateActive) regenRate *= 1.5;
       if (context.currentHrZone === 2) regenRate *= 1.35;
 

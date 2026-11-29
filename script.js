@@ -837,6 +837,7 @@
 
   const lvlCharmEl = document.getElementById('lvl-charm');
   const charmBonusEl = document.getElementById('charm-bonus');
+  const charmMpBonusEl = document.getElementById('charm-mp-bonus');
   const priceCharmEl = document.getElementById('price-charm');
   const rateCharmEl = document.getElementById('rate-charm');
   const btnBuyCharm = document.getElementById('btn-buy-charm');
@@ -2473,6 +2474,7 @@
 
     lvlCharmEl.textContent = gameState.upgrades.charm;
     charmBonusEl.textContent = gameState.upgrades.charm * 10;
+    if (charmMpBonusEl) charmMpBonusEl.textContent = gameState.upgrades.charm * 10;
     priceCharmEl.textContent = getCharmPrice();
     renderShopRateText(rateCharmEl, 'charm');
 
