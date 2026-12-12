@@ -301,7 +301,15 @@
       currentMp: 100, // Scales with STA (50 + STA * 5)
       autoMagicMode: false,
       autoMagicInterval: 0, // 0 = Off, 15 = 15s, 30 = 30s, 60 = 60s
+      autoMagicSmartWeakness: true, // Smart Weakness auto-selection
       selectedAutoSpell: null, // Element key ('earth', 'ice', 'fire', 'lightning', 'light', 'dark') or null
+      audioCoach: {
+        enabled: true,
+        distance: true,
+        hrZone: true,
+        combat: true,
+        ui: true
+      },
       spellLevels: {
         earth: 1,
         ice: 1,

@@ -96,7 +96,8 @@
       if (goblinStatusHintEl) goblinStatusHintEl.textContent = 'รักษาเพซเป้าหมายเพื่อจับกุม!';
       if (goblinBannerEl) goblinBannerEl.style.display = 'flex';
 
-      App.core.speakVoice(`พบโกบลินเงาหลบหนี! เร่งสปีดให้แตะเพซ ${minPart} นาที ${secPart} วินาที เพื่อจับกุม`, true);
+      App.core.triggerHaptic?.('goblin');
+      App.core.speakVoice(`พบโกบลินเงาหลบหนี! เร่งสปีดให้แตะเพซ ${minPart} นาที ${secPart} วินาที เพื่อจับกุม`, true, 'combat');
       App.core.showToast(`👺 โกบลินเงาปรากฏตัว! เร่งเพซขึ้น 0.5 (${targetPaceStr}) เพื่อสยบ!`);
     },
 
@@ -115,8 +116,10 @@
       App.core.addUltimateCharge(30);
 
       const droppedRune = App.core.rollRandomRuneDrop(false);
+      App.core.triggerHaptic?.('defeat');
+      App.core.recordSessionLoot?.({ goblins: 1, gold: bonusGold, chests: 1, runes: [droppedRune.name] });
       App.core.showToast(`🎉 สยบโกบลินเงาสำเร็จ! +📦 1 หีบ, +${bonusGold} 🪙, +🪨 ${droppedRune.name} Rune!`);
-      App.core.speakVoice(`สยบโกบลินเงาสำเร็จ ได้รับหินรูน ${droppedRune.name}`, true);
+      App.core.speakVoice(`สยบโกบลินเงาสำเร็จ ได้รับหินรูน ${droppedRune.name}`, true, 'combat');
 
       gs.statsTrack.goblinCaughtCount = (gs.statsTrack.goblinCaughtCount || 0) + 1;
       const achGoblin = gs.achievements.find(a => a.id === 'ach_goblin_catch');
@@ -135,7 +138,7 @@
       if (goblinBannerEl) goblinBannerEl.style.display = 'none';
       goblinCooldownSeconds = 180;
       App.core.showToast('💨 โกบลินเงาวิ่งหลบหนีหายไปในความมืด!');
-      App.core.speakVoice('โกบลินเงาหนีรอดไปได้');
+      App.core.speakVoice('โกบลินเงาหนีรอดไปได้', false, 'combat');
     },
 
     handleBossDefeat(currentBoss, isUltimateTier = 0) {
@@ -175,9 +178,17 @@
       const rewardGold = Math.floor(currentBoss.rewardGold * totalGoldMultiplier * loopRewardMult * ultBonusMult);
 
       const droppedRune = App.core.rollRandomRuneDrop(true);
+      App.core.triggerHaptic?.('bossDefeat');
+      App.core.recordSessionLoot?.({
+        exp: rewardExp,
+        gold: rewardGold,
+        chests: 1,
+        runes: [droppedRune.name],
+        bossNames: [currentBoss.name]
+      });
 
       App.core.showToast(`🏆 สยบ ${currentBoss.name}! +${rewardExp.toLocaleString()} EXP & +${rewardGold.toLocaleString()} ทอง & +🪨 ${droppedRune.name} Rune!`);
-      App.core.speakVoice(`สยบ ${currentBoss.name} สำเร็จแล้ว ปิดผนึกชัยชนะ ได้รับหินรูน ${droppedRune.name}`, true);
+      App.core.speakVoice(`สยบ ${currentBoss.name} สำเร็จแล้ว ปิดผนึกชัยชนะ ได้รับหินรูน ${droppedRune.name}`, true, 'combat');
       App.core.addExp(rewardExp);
       gs.gold += rewardGold;
 
@@ -204,9 +215,6 @@
       const achB100 = gs.achievements.find(a => a.id === 'ach_boss100');
       if (achB100) achB100.current = Math.min(achB100.target, gs.career.totalBossDefeated);
 
-      const achLoop = gs.achievements.find(a => a.id === 'ach_loop_master');
-      if (achLoop) achLoop.current = Math.min(achLoop.target, gs.bossLoopCycle || 0);
-
       const achB25 = gs.achievements.find(a => a.id === 'ach_boss25');
       if (achB25) achB25.current = Math.min(achB25.target, gs.career.totalBossDefeated);
 
@@ -229,17 +237,21 @@
         gs.bossLoopCycle = (gs.bossLoopCycle || 0) + 1;
         nextBossIndex = 0;
         App.core.showToast(`🔥 วนลูปสังเวียน AWAKENED LOOP ${gs.bossLoopCycle}! บอสเลือด +${gs.bossLoopCycle * 15}%!`);
-        App.core.speakVoice(`พิชิตบอสรอบนี้สำเร็จแล้ว! เข้าสู่สังเวียนอเวจีรอบที่ ${gs.bossLoopCycle}`, true);
+        App.core.speakVoice(`พิชิตบอสรอบนี้สำเร็จแล้ว! เข้าสู่สังเวียนอเวจีรอบที่ ${gs.bossLoopCycle}`, true, 'combat');
       } else {
         nextBossIndex = gs.bossIndex + 1;
         if (nextBossIndex === App.BOSS_DATABASE.length - 2) {
           App.core.showToast('⚠️ ประตูมิติระดับสูงสุดเปิดออก! COSMIC SUPER BOSS ปรากฏกาย!');
-          App.core.speakVoice('ประตูมิติระดับสูงสุดเปิดออก เทพอสูรคอสมิก ปรากฏกาย!', true);
+          App.core.speakVoice('ประตูมิติระดับสูงสุดเปิดออก เทพอสูรคอสมิก ปรากฏกาย!', true, 'combat');
         } else if (nextBossIndex === App.BOSS_DATABASE.length - 1) {
           App.core.showToast('🌌 ห้วงอเวจีโบราณแยกออก! มหาอสูรลับ PRIMORDIAL SOVEREIGN ตื่นขึ้นแล้ว!');
-          App.core.speakVoice('คำเตือนระดับสูงสุด ประตูมิติมืดมิดเปิดออก เทพอสูรลับ บรรพกาล ปรากฏกาย!', true);
+          App.core.speakVoice('คำเตือนระดับสูงสุด ประตูมิติมืดมิดเปิดออก เทพอสูรลับ บรรพกาล ปรากฏกาย!', true, 'combat');
         }
       }
+
+      // Updated AFTER bossLoopCycle increments so Loop 3 achievement unlocks immediately
+      const achLoop = gs.achievements.find(a => a.id === 'ach_loop_master');
+      if (achLoop) achLoop.current = Math.min(achLoop.target, gs.bossLoopCycle || 0);
 
       gs.bossIndex = nextBossIndex;
       gs.bossHpRemain = App.getBossMaxHp(gs.bossIndex, gs.bossLoopCycle || 0);
@@ -352,10 +364,16 @@
 
       if (isLoop && currentBoss.id === 'boss_3' && bossHpPct <= 0.50 && !gimmickAnnounced.dragonRoar) {
         gimmickAnnounced.dragonRoar = true;
-        const siphoned = Math.floor(gs.ultimateCharge * 0.5);
-        gs.ultimateCharge = Math.max(0, gs.ultimateCharge - siphoned);
-        App.core.showToast(`🐉 NECROTIC ROAR! มังกรคำรามเผาผลาญเกจไม้ตาย -${siphoned}%!`);
-        App.core.speakVoice('มังกรกระดูกคำรามสังหาร สลายเกจไม้ตายของคุณไปครึ่งหนึ่ง', true);
+        const hasAncientsPledge = App.core.hasActiveRuneword ? App.core.hasActiveRuneword('ancients_pledge') : false;
+        if (hasAncientsPledge) {
+          App.core.showToast("🛡️ Ancient's Pledge ป้องกันคำรามสลายเกจไม้ตายของมังกรกระดูก!");
+          App.core.speakVoice('พันธสัญญาบรรพกาลป้องกันการสลายเกจไม้ตายได้สำเร็จ', true, 'combat');
+        } else {
+          const siphoned = Math.floor(gs.ultimateCharge * 0.5);
+          gs.ultimateCharge = Math.max(0, gs.ultimateCharge - siphoned);
+          App.core.showToast(`🐉 NECROTIC ROAR! มังกรคำรามเผาผลาญเกจไม้ตาย -${siphoned}%!`);
+          App.core.speakVoice('มังกรกระดูกคำรามสังหาร สลายเกจไม้ตายของคุณไปครึ่งหนึ่ง', true, 'combat');
+        }
       }
 
       const mistThreshold = isLoop ? 0.85 : 0.75;
@@ -470,6 +488,7 @@
 
       if (currentBoss.gimmick === 'chrono') {
         const paceTarget = isLoop ? 6.25 : 6.5;
+        const paceTargetStr = isLoop ? '6:15' : '6:30';
         const boostMult = isLoop ? 3.5 : 3.0;
 
         if (rollingPace !== null && rollingPace <= paceTarget) {
@@ -478,8 +497,8 @@
           if (!gimmickAnnounced.chronoBreak) {
             gimmickAnnounced.chronoBreak = true;
             gimmickAnnounced.chronoRewind = false;
-            App.core.speakVoice('มิติเวลาแตกสลาย! เพซทะลวงมิติดาเมจทวีคูณ', true);
-            App.core.showToast(`⏳ TIME SHATTER! เพซเร็วกว่า 6:15 ทะลวงมิติดาเมจ x${boostMult.toFixed(1)}!`);
+            App.core.speakVoice('มิติเวลาแตกสลาย! เพซทะลวงมิติดาเมจทวีคูณ', true, 'combat');
+            App.core.showToast(`⏳ TIME SHATTER! เพซเร็วกว่า ${paceTargetStr} ทะลวงมิติดาเมจ x${boostMult.toFixed(1)}!`);
           }
         } else if (rollingPace === null || rollingPace > 8.0) {
           bossDamageMultiplier *= 0.6;
@@ -581,6 +600,7 @@
 
       if (isCrit) {
         App.core.addUltimateCharge(1);
+        App.core.flashBossHit?.(true);
         const questCrit = gs.dailyQuests.find(q => q.id === 'dq_crit');
         if (questCrit) questCrit.current = Math.min(questCrit.target, questCrit.current + 1);
         App.core.showToast(`💥 CRITICAL! ดาเมจทะลวง x${critDmgMultiplier.toFixed(2)}`);
@@ -654,14 +674,16 @@
       const questUlt = gs.dailyQuests.find(q => q.id === 'dq_ult');
       if (questUlt) questUlt.current = Math.min(questUlt.target, questUlt.current + 1);
 
+      App.core.triggerHaptic?.('ultimate');
+      App.core.flashBossHit?.(true);
       if (currentBoss.gimmick === 'carapace' || currentBoss.gimmick === 'superboss' || currentBoss.gimmick === 'juggernaut' || currentBoss.gimmick === 'secretboss') {
         const bonusVuln = setCounts.shadowstalker >= 4 ? 30 : 0;
         bossVulnerableTimer = tierVulnSec[tier] + bonusVuln;
         App.core.showToast(`💥 SHADOW SLASH (Lv.${tier}) กะเทาะเกราะแตก! บอสเปราะบาง (${bossVulnerableTimer} วิ)`);
-        App.core.speakVoice(`คมดาบระดับ ${tier} ผ่าเกราะแตกสะบั้น บอสติดสถานะเปราะบาง`, true);
+        App.core.speakVoice(`คมดาบระดับ ${tier} ผ่าเกราะแตกสะบั้น บอสติดสถานะเปราะบาง`, true, 'combat');
       } else {
         App.core.showToast(`🗡️ SHADOW SLASH (Lv.${tier})! เฉือนบอส ${burstDamageKm.toFixed(2)} กม.!`);
-        App.core.speakVoice(`ปลดปล่อยคมดาบอเวจีระดับ ${tier}! เข้าสู่สภาวะโอเวอร์ไดรฟ์`, true);
+        App.core.speakVoice(`ปลดปล่อยคมดาบอเวจีระดับ ${tier}! เข้าสู่สภาวะโอเวอร์ไดรฟ์`, true, 'combat');
       }
 
       gs.bossHpRemain = Math.max(0, gs.bossHpRemain - burstDamageKm);
@@ -729,15 +751,21 @@
       const isLoop = (gs.bossLoopCycle || 0) >= 1;
       const flags = App.core.getCombatFlags();
 
+      const hasAncientsPledge = App.core.hasActiveRuneword ? App.core.hasActiveRuneword('ancients_pledge') : false;
+
       const mistThresh = isLoop ? 0.85 : 0.75;
       if (currentBoss.gimmick === 'mist' && bossHpPct <= mistThresh) {
         const rollingPace = App.core.getRecentRollingPace();
         if (rollingPace === null || rollingPace > 7.5) {
-          mistHealingTick++;
-          if (mistHealingTick >= 15) {
+          if (!hasAncientsPledge) {
+            mistHealingTick++;
+            if (mistHealingTick >= 15) {
+              mistHealingTick = 0;
+              gs.bossHpRemain = Math.min(bossMaxHp, gs.bossHpRemain + 0.02);
+              App.core.showToast('🌫️ หมอกคำสาปสูบพลัง! บอสฟื้นฟูเลือด +0.02 กม.');
+            }
+          } else {
             mistHealingTick = 0;
-            gs.bossHpRemain = Math.min(bossMaxHp, gs.bossHpRemain + 0.02);
-            App.core.showToast('🌫️ หมอกคำสาปสูบพลัง! บอสฟื้นฟูเลือด +0.02 กม.');
           }
         } else {
           mistHealingTick = 0;
@@ -780,9 +808,13 @@
           superbossSiphonTick++;
           if (superbossSiphonTick >= 10) {
             superbossSiphonTick = 0;
-            gs.ultimateCharge = Math.max(0, gs.ultimateCharge - 15);
+            if (!hasAncientsPledge) {
+              gs.ultimateCharge = Math.max(0, gs.ultimateCharge - 15);
+            }
             gs.bossHpRemain = Math.min(bossMaxHp, gs.bossHpRemain + 0.05);
-            App.core.showToast('🕳️ Singularity Siphon: เพซช้า! บอสดูดเกจ -15% และฮีลเลือด +0.05 กม.');
+            App.core.showToast(hasAncientsPledge
+              ? "🛡️ Ancient's Pledge กันดูดเกจ! แต่บอสฮีลเลือด +0.05 กม."
+              : '🕳️ Singularity Siphon: เพซช้า! บอสดูดเกจ -15% และฮีลเลือด +0.05 กม.');
           }
         } else {
           superbossSiphonTick = 0;
@@ -795,9 +827,13 @@
           secretbossSiphonTick++;
           if (secretbossSiphonTick >= 8) {
             secretbossSiphonTick = 0;
-            gs.ultimateCharge = Math.max(0, gs.ultimateCharge - 20);
+            if (!hasAncientsPledge) {
+              gs.ultimateCharge = Math.max(0, gs.ultimateCharge - 20);
+            }
             gs.bossHpRemain = Math.min(bossMaxHp, gs.bossHpRemain + 0.08);
-            App.core.showToast('🕳️ Event Horizon: แรงกดดันมิติ! บอสดูดเกจ -20% และฮีลเลือด +0.08 กม.');
+            App.core.showToast(hasAncientsPledge
+              ? "🛡️ Ancient's Pledge กันดูดเกจ! แต่บอสฮีลเลือด +0.08 กม."
+              : '🕳️ Event Horizon: แรงกดดันมิติ! บอสดูดเกจ -20% และฮีลเลือด +0.08 กม.');
           }
         } else {
           secretbossSiphonTick = 0;

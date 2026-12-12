@@ -2263,3 +2263,182 @@ body {
   transform: translateX(-50%) translateY(0);
   opacity: 1;
 }
+
+
+/* ==========================================================================
+   V35 UX/UI ENHANCEMENTS: TABULAR NUMS, ACTIVE RUN COMPACT, HR GLOW & POCKET
+   ========================================================================== */
+.hero-metric-val,
+.sub-val,
+.hr-bpm,
+.pocket-metric-val,
+.pocket-pace-val,
+.pocket-metric-sub,
+.mana-val,
+.ult-pct,
+.career-val,
+.daily-distance-big,
+.dg-val,
+.h-val {
+  font-variant-numeric: tabular-nums;
+}
+
+.voice-settings-btn {
+  background: #181722;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #7dd3fc;
+  font-size: 0.72rem;
+  padding: 4px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+/* Active Run Compact Mode (Cleaner & Thumb-Friendly While Running) */
+body.is-hunting .boss-desc {
+  display: none;
+}
+
+body.is-hunting .boss-card {
+  padding: 10px 12px;
+}
+
+body.is-hunting .boss-avatar {
+  width: 50px;
+  height: 50px;
+  font-size: 30px;
+}
+
+body.is-hunting .ultimate-actions-row {
+  display: none;
+}
+
+body.is-hunting .run-hud {
+  padding: 12px 12px;
+}
+
+/* HR Zone Border Glow on Run HUD */
+.run-hud.hr-zone-glow-2:not(.frenzy-active):not(.overdrive-active) {
+  border-color: rgba(56, 189, 248, 0.7);
+  box-shadow: 0 0 24px rgba(56, 189, 248, 0.25);
+}
+
+.run-hud.hr-zone-glow-4:not(.frenzy-active):not(.overdrive-active) {
+  border-color: rgba(249, 115, 22, 0.75);
+  box-shadow: 0 0 26px rgba(249, 115, 22, 0.3);
+}
+
+.run-hud.hr-zone-glow-5 {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 36px rgba(239, 68, 68, 0.75) !important;
+}
+
+/* Boss Hit & Weakness Flash Animations */
+@keyframes bossHitFlash {
+  0% { filter: brightness(1.45); transform: scale(1.01); }
+  100% { filter: brightness(1); transform: scale(1); }
+}
+
+@keyframes bossWeakFlash {
+  0% { filter: brightness(1.7); box-shadow: 0 0 35px rgba(74, 222, 128, 0.85); transform: scale(1.015); }
+  100% { filter: brightness(1); transform: scale(1); }
+}
+
+.boss-card.hit-flash {
+  animation: bossHitFlash 0.35s ease-out;
+}
+
+.boss-card.weak-flash {
+  animation: bossWeakFlash 0.45s ease-out;
+}
+
+/* Live Indicator Dot on Bottom Nav */
+.nav-live-dot {
+  position: absolute;
+  top: 6px;
+  left: calc(50% - 16px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 8px #ef4444;
+  animation: liveBlink 1.1s infinite ease-in-out;
+}
+
+@keyframes liveBlink {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.8); }
+}
+
+/* Pocket Mode Upgraded HR & Boss Mini Bar */
+.pocket-hr-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+  padding: 5px 14px;
+}
+
+.pocket-hr-val {
+  font-size: 0.95rem;
+  color: #f4f4f5;
+  font-family: monospace, -apple-system;
+  font-variant-numeric: tabular-nums;
+}
+
+.pocket-hr-zone {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #a1a1aa;
+  padding: 2px 7px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.pocket-hr-zone.zone-2 { color: #38bdf8; background: rgba(56, 189, 248, 0.16); }
+.pocket-hr-zone.zone-3 { color: #eab308; background: rgba(234, 179, 8, 0.2); }
+.pocket-hr-zone.zone-4 { color: #f97316; background: rgba(249, 115, 22, 0.2); }
+.pocket-hr-zone.zone-5 { color: #ef4444; background: rgba(239, 68, 68, 0.28); }
+
+.pocket-boss-box {
+  width: 240px;
+  max-width: 82vw;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.pocket-boss-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.68rem;
+  color: #fca5a5;
+  font-weight: 700;
+  gap: 8px;
+}
+
+.pocket-boss-meta span:first-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pocket-boss-track {
+  width: 100%;
+  height: 5px;
+  background: #1f1215;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.pocket-boss-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #b91c1c, #ef4444);
+  transition: width 0.3s ease;
+}

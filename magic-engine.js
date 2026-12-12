@@ -89,6 +89,7 @@
   let freezeBossSeconds = 0;
   let autoSpellCooldownSec = 0;
   const AUTO_INTERVAL_OPTIONS = [0, 15, 30, 60];
+  let spellButtonCache = {};
 
   App.MagicEngine = {
     getMaxMp(gs) {
@@ -131,6 +132,21 @@
       return AUTO_INTERVAL_OPTIONS.includes(val) ? val : 0;
     },
 
+    getSmartWeaknessSpellKey(gs) {
+      if (!gs) return 'fire';
+      // Priority 1: Active Roaming Field Monster weakness
+      const activeEncounter = App.MapEngine?.getActiveEncounter ? App.MapEngine.getActiveEncounter() : null;
+      if (activeEncounter && activeEncounter.weakElement && App.SPELL_DATABASE[activeEncounter.weakElement]) {
+        return activeEncounter.weakElement;
+      }
+      // Priority 2: Current Dungeon Boss weakness
+      const currentBoss = App.BOSS_DATABASE[gs.bossIndex];
+      if (currentBoss && currentBoss.weakElement && App.SPELL_DATABASE[currentBoss.weakElement]) {
+        return currentBoss.weakElement;
+      }
+      return 'fire';
+    },
+
     cycleAutoMagicInterval() {
       const gs = App.core?.getGameState();
       if (!gs) return;
@@ -141,29 +157,28 @@
 
       gs.autoMagicInterval = nextInterval;
       gs.autoMagicMode = nextInterval > 0;
+      gs.autoMagicSmartWeakness = true;
+
+      App.core?.triggerHaptic?.('tap');
 
       if (nextInterval === 0) {
         gs.selectedAutoSpell = null;
         autoSpellCooldownSec = 0;
         App.core.saveGame();
         this.renderMagicHUD();
-        App.core.showToast('ปิดระบบร่ายเวทอัตโนมัติแล้ว');
-        App.core.speakVoice('ปิดระบบร่ายเวทอัตโนมัติ', true);
+        App.core.showToast('ปิดระบบออโต้เวท (Smart Weakness) แล้ว');
+        App.core.speakVoice('ปิดระบบร่ายเวทอัตโนมัติ', true, 'ui');
         return;
       }
 
-      // Auto-assign current boss weakness if no spell is currently selected
-      if (!gs.selectedAutoSpell || !App.SPELL_DATABASE[gs.selectedAutoSpell]) {
-        const currentBoss = App.BOSS_DATABASE[gs.bossIndex];
-        gs.selectedAutoSpell = (currentBoss && currentBoss.weakElement) || 'fire';
-      }
-
-      const spell = App.SPELL_DATABASE[gs.selectedAutoSpell];
-      const elemInfo = App.ELEMENT_DATABASE[gs.selectedAutoSpell];
+      const targetKey = this.getSmartWeaknessSpellKey(gs);
+      gs.selectedAutoSpell = targetKey;
+      const spell = App.SPELL_DATABASE[targetKey];
+      const elemInfo = App.ELEMENT_DATABASE[targetKey];
       const isRunning = App.core?.isRunning ? App.core.isRunning() : false;
 
       if (isRunning && curInterval === 0 && gs.currentMp >= spell.mpCost) {
-        this.castSpell(gs.selectedAutoSpell, false);
+        this.castSpell(targetKey, true);
         autoSpellCooldownSec = nextInterval;
       } else {
         autoSpellCooldownSec = Math.min(autoSpellCooldownSec > 0 ? autoSpellCooldownSec : nextInterval, nextInterval);
@@ -171,51 +186,13 @@
 
       App.core.saveGame();
       this.renderMagicHUD();
-      App.core.showToast(`🔄 ตั้งออโต้เวทธาตุ${elemInfo.name} (${spell.thName}) ทุก ${nextInterval} วินาที`);
-      App.core.speakVoice(`ตั้งค่าออโต้เวทธาตุ${elemInfo.name} ทุก ${nextInterval} วินาที`, true);
+      App.core.showToast(`🎯 ออโต้เวทแพ้ทางอัตโนมัติ (ทุก ${nextInterval} วิ) • เป้าหมายปัจจุบัน: ${elemInfo.icon}${elemInfo.name}`);
+      App.core.speakVoice(`เปิดออโต้เวทสลับธาตุแพ้ทางอัตโนมัติ ทุก ${nextInterval} วินาที`, true, 'ui');
     },
 
     selectAutoSpell(spellKey) {
-      const gs = App.core?.getGameState();
-      const spell = App.SPELL_DATABASE[spellKey];
-      const elemInfo = App.ELEMENT_DATABASE[spellKey];
-      if (!gs || !spell || !elemInfo) return;
-
-      const curInterval = this.getActiveInterval(gs);
-
-      // Toggle off if tapping the currently active auto-spell while auto is active
-      if (gs.selectedAutoSpell === spellKey && curInterval > 0) {
-        gs.selectedAutoSpell = null;
-        gs.autoMagicMode = false;
-        gs.autoMagicInterval = 0;
-        autoSpellCooldownSec = 0;
-        App.core.saveGame();
-        this.renderMagicHUD();
-        App.core.showToast(`ยกเลิกออโต้เวทธาตุ${elemInfo.name}`);
-        App.core.speakVoice('ยกเลิกการร่ายเวทอัตโนมัติ', true);
-        return;
-      }
-
-      // Default to 15s interval if auto-cast was off
-      const activeInterval = curInterval > 0 ? curInterval : 15;
-      gs.selectedAutoSpell = spellKey;
-      gs.autoMagicMode = true;
-      gs.autoMagicInterval = activeInterval;
-
-      const isRunning = App.core?.isRunning ? App.core.isRunning() : false;
-      this.ensureManaBounds(gs);
-
-      if (isRunning && gs.currentMp >= spell.mpCost) {
-        this.castSpell(spellKey, false);
-        autoSpellCooldownSec = activeInterval;
-      } else {
-        autoSpellCooldownSec = 0;
-        App.core.showToast(`${spell.icon} ตั้งออโต้เวท: ${spell.thName} (ทุก ${activeInterval} วินาที)`);
-        App.core.speakVoice(`ตั้งค่าออโต้เวทธาตุ${elemInfo.name} ทุก ${activeInterval} วินาที`, true);
-      }
-
-      App.core.saveGame();
-      this.renderMagicHUD();
+      // Manual tap on any elemental spell button ALWAYS casts that spell immediately!
+      this.castSpell(spellKey, false);
     },
 
     tickSecond() {
@@ -229,13 +206,15 @@
         }
       }
 
-      // Selected Elemental Spell Auto-Cast by configured interval (15s / 30s / 60s)
+      // Smart Weakness Auto-Cast by configured interval (15s / 30s / 60s)
       const gs = App.core?.getGameState();
       const isRunning = App.core?.isRunning ? App.core.isRunning() : false;
       const interval = this.getActiveInterval(gs);
 
-      if (isRunning && gs && interval > 0 && gs.selectedAutoSpell) {
-        const targetSpell = App.SPELL_DATABASE[gs.selectedAutoSpell];
+      if (isRunning && gs && interval > 0) {
+        const smartKey = this.getSmartWeaknessSpellKey(gs);
+        gs.selectedAutoSpell = smartKey;
+        const targetSpell = App.SPELL_DATABASE[smartKey];
         if (targetSpell) {
           if (autoSpellCooldownSec > 0) {
             autoSpellCooldownSec--;
@@ -337,6 +316,7 @@
         const bonusExp = Math.floor(350 + (gs.level * 60));
         gs.gold += bonusGold;
         App.core.addExp(bonusExp);
+        App.core.recordSessionLoot?.({ gold: bonusGold, exp: bonusExp });
         extraEffectText = ` (+${bonusGold}🪙 +${bonusExp} EXP)`;
       }
 
@@ -347,14 +327,17 @@
 
       gs.bossHpRemain = Math.max(0, gs.bossHpRemain - finalBossDmg);
 
+      App.core.flashBossHit?.(affinity.status === 'weak');
+      if (!isAuto) App.core.triggerHaptic?.('spell');
+
       const affinityTag = affinity.status === 'weak'
         ? '💥 ชนะทางธาตุ x2.0!'
         : (affinity.status === 'resist' ? '🛡️ บอสต้านทาน x0.5' : '');
 
-      const autoPrefix = isAuto ? '🔄 [Auto] ' : '';
+      const autoPrefix = isAuto ? '🎯 [Auto] ' : '';
       App.core.showToast(`${autoPrefix}${spell.icon} ${spell.thName}! ดาเมจ ${finalBossDmg.toFixed(2)} กม. ${affinityTag}${extraEffectText}`);
       if (!isAuto) {
-        App.core.speakVoice(`ร่ายเวท ${spell.thName}${affinity.status === 'weak' ? ' โจมตีจุดอ่อนรุนแรงสองเท่า' : ''}`, true);
+        App.core.speakVoice(`ร่ายเวท ${spell.thName}${affinity.status === 'weak' ? ' โจมตีจุดอ่อนรุนแรงสองเท่า' : ''}`, true, 'combat');
       }
 
       if (gs.bossHpRemain <= 0.001 && App.CombatEngine) {
@@ -396,7 +379,7 @@
       gs.spellLevels[elementKey] = currentLv + 1;
 
       App.core.showToast(`✨ อัปเกรด ${spell.thName} เป็น Lv.${currentLv + 1}! (พลังเวทพุ่งทะยาน)`);
-      App.core.speakVoice(`อัปเกรดคัมภีร์เวท ${spell.thName} เลเวล ${currentLv + 1}`, true);
+      App.core.speakVoice(`อัปเกรดคัมภีร์เวท ${spell.thName} เลเวล ${currentLv + 1}`, true, 'ui');
       App.core.saveGame();
       App.core.renderUI();
     },
@@ -419,7 +402,8 @@
       if (manaFillEl) manaFillEl.style.width = `${Math.min(100, (curMp / maxMp) * 100)}%`;
 
       const interval = this.getActiveInterval(gs);
-      const selectedKey = interval > 0 ? (gs.selectedAutoSpell || null) : null;
+      const smartKey = this.getSmartWeaknessSpellKey(gs);
+      const selectedKey = interval > 0 ? smartKey : null;
       const isRunning = App.core?.isRunning ? App.core.isRunning() : false;
 
       if (autoBtn && autoText) {
@@ -428,61 +412,89 @@
           const elInfo = App.ELEMENT_DATABASE[selectedKey];
           autoBtn.classList.add(`active-${interval}`);
           if (!isRunning) {
-            autoText.textContent = `ออโต้ ${interval}วิ: ${elInfo.icon}${elInfo.name}`;
+            autoText.textContent = `🎯 แพ้ทาง ${interval}วิ: ${elInfo.icon}${elInfo.name}`;
           } else if (autoSpellCooldownSec > 0) {
-            autoText.textContent = `ออโต้ ${interval}วิ: ${elInfo.icon}${elInfo.name} (${autoSpellCooldownSec}s)`;
+            autoText.textContent = `🎯 ${elInfo.icon}${elInfo.name} (${autoSpellCooldownSec}s)`;
           } else {
-            autoText.textContent = `ออโต้ ${interval}วิ: ${elInfo.icon}${elInfo.name} (รอ MP)`;
+            autoText.textContent = `🎯 ${elInfo.icon}${elInfo.name} (รอ MP)`;
           }
         } else {
-          autoText.textContent = 'ออโต้เวท: ปิด (15/30/60วิ)';
+          autoText.textContent = '🎯 ออโต้แพ้ทาง: ปิด';
         }
       }
 
       if (!gridEl) return;
-      const currentBoss = App.BOSS_DATABASE[gs.bossIndex];
 
-      gridEl.innerHTML = '';
+      // Build buttons once to prevent DOM teardown during taps while running
+      if (gridEl.children.length === 0 || Object.keys(spellButtonCache).length === 0) {
+        gridEl.innerHTML = '';
+        spellButtonCache = {};
+        Object.keys(App.SPELL_DATABASE).forEach(sKey => {
+          const sp = App.SPELL_DATABASE[sKey];
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn-cast-spell';
+          btn.innerHTML = `
+            <span class="spell-badge-slot" style="display:none;"></span>
+            <div class="spell-btn-top">
+              <span>${sp.icon}</span>
+              <span class="spell-lvl-label"></span>
+            </div>
+            <div class="spell-btn-sub"></div>
+          `;
+          btn.addEventListener('click', () => this.castSpell(sKey, false));
+          gridEl.appendChild(btn);
+          spellButtonCache[sKey] = {
+            btn,
+            badgeEl: btn.querySelector('.spell-badge-slot'),
+            lvlEl: btn.querySelector('.spell-lvl-label'),
+            subEl: btn.querySelector('.spell-btn-sub')
+          };
+        });
+      }
+
       Object.keys(App.SPELL_DATABASE).forEach(sKey => {
         const sp = App.SPELL_DATABASE[sKey];
+        const refs = spellButtonCache[sKey];
+        if (!refs) return;
+
         const lv = (gs.spellLevels && gs.spellLevels[sKey]) || 1;
         const dmgKm = this.getSpellDamageKm(gs, sKey);
-        const isWeakness = currentBoss && currentBoss.weakElement === sp.element;
+        const isWeakness = smartKey === sp.element;
         const isSelectedAuto = selectedKey === sKey && interval > 0;
         const hasEnoughMp = curMp >= sp.mpCost;
 
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `btn-cast-spell ${hasEnoughMp ? 'ready' : ''} ${isWeakness ? 'weakness-match' : ''} ${isSelectedAuto ? 'auto-selected' : ''}`;
+        refs.btn.className = `btn-cast-spell ${hasEnoughMp ? 'ready' : ''} ${isWeakness ? 'weakness-match' : ''} ${isSelectedAuto ? 'auto-selected' : ''}`;
         if (isSelectedAuto) {
-          btn.style.borderColor = '#38bdf8';
+          refs.btn.style.borderColor = '#38bdf8';
         } else if (hasEnoughMp) {
-          btn.style.borderColor = sp.borderColor;
+          refs.btn.style.borderColor = sp.borderColor;
+        } else {
+          refs.btn.style.borderColor = '';
         }
-        btn.title = `${sp.thName} (Lv.${lv}): ดาเมจ ${dmgKm.toFixed(2)} กม. • แตะเพื่อตั้ง/สลับ Auto`;
+        refs.btn.title = `${sp.thName} (Lv.${lv}): ดาเมจ ${dmgKm.toFixed(2)} กม. • แตะเพื่อร่ายทันที`;
 
-        let statusSubHtml = `⚔️${dmgKm.toFixed(2)} • 💧${sp.mpCost}`;
         if (isSelectedAuto) {
-          if (!isRunning) {
-            statusSubHtml = `🔄 ${interval}s • 💧${sp.mpCost}`;
-          } else if (autoSpellCooldownSec > 0) {
-            statusSubHtml = `⏱ ${autoSpellCooldownSec}s • 💧${sp.mpCost}`;
-          } else {
-            statusSubHtml = `⏳ รอ MP (${sp.mpCost})`;
-          }
+          refs.badgeEl.className = 'spell-auto-badge';
+          refs.badgeEl.textContent = `AUTO ${interval}s`;
+          refs.badgeEl.style.display = 'inline-block';
+        } else if (isWeakness) {
+          refs.badgeEl.className = 'spell-weak-badge';
+          refs.badgeEl.textContent = 'แพ้ทาง x2';
+          refs.badgeEl.style.display = 'inline-block';
+        } else {
+          refs.badgeEl.style.display = 'none';
         }
 
-        btn.innerHTML = `
-          ${isSelectedAuto ? `<span class="spell-auto-badge">AUTO ${interval}s</span>` : (isWeakness ? '<span class="spell-weak-badge">แพ้ทาง x2</span>' : '')}
-          <div class="spell-btn-top">
-            <span>${sp.icon}</span>
-            <span>${App.ELEMENT_DATABASE[sp.element].name} Lv.${lv}</span>
-          </div>
-          <div class="spell-btn-sub">${statusSubHtml}</div>
-        `;
+        refs.lvlEl.textContent = `${App.ELEMENT_DATABASE[sp.element].name} Lv.${lv}`;
 
-        btn.addEventListener('click', () => this.selectAutoSpell(sKey));
-        gridEl.appendChild(btn);
+        let statusSub = `⚔️${dmgKm.toFixed(2)} • 💧${sp.mpCost}`;
+        if (isSelectedAuto && isRunning) {
+          statusSub = autoSpellCooldownSec > 0
+            ? `⏱${autoSpellCooldownSec}s • 💧${sp.mpCost}`
+            : `⏳รอMP • 💧${sp.mpCost}`;
+        }
+        refs.subEl.textContent = statusSub;
       });
     },
 

@@ -200,11 +200,18 @@
     }
   }, { passive: false });
 
-  // --- Web Speech Synthesis Narrative Engine ---
-  let isVoiceEnabled = true;
+  // --- Web Speech Synthesis Narrative Engine (Audio Coach Categories) ---
+  function getAudioCoachConfig() {
+    if (!gameState.audioCoach) {
+      gameState.audioCoach = { enabled: true, distance: true, hrZone: true, combat: true, ui: true };
+    }
+    return gameState.audioCoach;
+  }
 
-  function speakVoice(text, isUrgent = false) {
-    if (!isVoiceEnabled || !('speechSynthesis' in window)) return;
+  function speakVoice(text, isUrgent = false, category = 'combat') {
+    const coach = getAudioCoachConfig();
+    if (!coach.enabled || !('speechSynthesis' in window)) return;
+    if (category && coach[category] === false) return;
     if (isUrgent) {
       window.speechSynthesis.cancel();
     }
@@ -213,6 +220,22 @@
     utterance.rate = 1.05;
     utterance.pitch = 0.95;
     window.speechSynthesis.speak(utterance);
+  }
+
+  function triggerHaptic(type = 'tap') {
+    if (!('vibrate' in navigator)) return;
+    const patterns = {
+      tap: 15,
+      spell: 25,
+      ultimate: [35, 30, 60],
+      engage: [45, 40, 45],
+      goblin: [30, 30, 30, 30, 50],
+      defeat: [40, 30, 50],
+      bossDefeat: [60, 40, 60, 40, 100]
+    };
+    try {
+      navigator.vibrate(patterns[type] || 20);
+    } catch (e) {}
   }
 
   const voiceDebounceTimers = {};
@@ -290,7 +313,12 @@
       gameState.autoMagicInterval = [0, 15, 30, 60].includes(saved.autoMagicInterval)
         ? saved.autoMagicInterval
         : (gameState.autoMagicMode ? 15 : 0);
+      gameState.autoMagicSmartWeakness = typeof saved.autoMagicSmartWeakness === 'boolean' ? saved.autoMagicSmartWeakness : true;
       gameState.selectedAutoSpell = saved.selectedAutoSpell || null;
+      gameState.audioCoach = Object.assign(
+        { enabled: true, distance: true, hrZone: true, combat: true, ui: true },
+        saved.audioCoach || {}
+      );
       gameState.spellLevels = Object.assign({}, freshTemplate.spellLevels, saved.spellLevels || {});
       gameState.spellTomes = Object.assign({}, freshTemplate.spellTomes, saved.spellTomes || {});
       gameState.statsTrack = Object.assign({
@@ -433,6 +461,7 @@
   // --- Run Tracking Variables ---
   let isRunning = false;
   let isSimMode = false;
+  let activeTabId = 'tab-hunt';
   let runDistanceKm = 0.0;
   let runSeconds = 0;
   let runTimerInterval = null;
@@ -440,6 +469,47 @@
   let lastCoord = null;
   let sessionBossKills = 0;
   let currentGpxTrack = [];
+  let lastFinishedRunTimestamp = null;
+  let toastTimer = null;
+  let bossFlashTimer = null;
+
+  function createEmptySessionStats() {
+    return {
+      exp: 0,
+      gold: 0,
+      chests: 0,
+      roamingKills: 0,
+      goblins: 0,
+      runes: [],
+      tomes: {},
+      bossNames: [],
+      kmSplits: [],
+      lastSplitSec: 0
+    };
+  }
+  let sessionStats = createEmptySessionStats();
+
+  function recordSessionLoot(payload = {}) {
+    if (!payload) return;
+    if (payload.exp) sessionStats.exp += payload.exp;
+    if (payload.gold) sessionStats.gold += payload.gold;
+    if (payload.chests) sessionStats.chests += payload.chests;
+    if (payload.roamingKills) sessionStats.roamingKills += payload.roamingKills;
+    if (payload.goblins) sessionStats.goblins += payload.goblins;
+    if (Array.isArray(payload.runes)) {
+      payload.runes.forEach(r => sessionStats.runes.push(r));
+    }
+    if (Array.isArray(payload.bossNames)) {
+      payload.bossNames.forEach(b => sessionStats.bossNames.push(b));
+    }
+    if (Array.isArray(payload.tomes)) {
+      payload.tomes.forEach(t => {
+        if (t && t.element) {
+          sessionStats.tomes[t.element] = (sessionStats.tomes[t.element] || 0) + (t.qty || 1);
+        }
+      });
+    }
+  }
 
   let bluetoothDevice = null;
   let hrCharacteristic = null;
@@ -602,6 +672,14 @@
       }
     }
     return null;
+  }
+
+  function hasActiveRuneword(rwId) {
+    if (!gameState || !gameState.equipment) return false;
+    return ['weapon', 'armor', 'boots', 'relic', 'ring', 'bracelet'].some(slot => {
+      const item = gameState.equipment[slot];
+      return item && item.activeRuneword && item.activeRuneword.id === rwId;
+    });
   }
 
   function calculateEquipmentBonuses() {
@@ -820,6 +898,37 @@
   const hrZoneBadgeEl = document.getElementById('hr-zone-badge');
   const btnBleConnect = document.getElementById('btn-ble-connect');
   const voiceToggleBtn = document.getElementById('voice-toggle-btn');
+  const btnAudioCoachSettings = document.getElementById('btn-audio-coach-settings');
+  const audioCoachModal = document.getElementById('audio-coach-modal');
+  const coachToggleMaster = document.getElementById('coach-toggle-master');
+  const coachToggleDistance = document.getElementById('coach-toggle-distance');
+  const coachToggleHrZone = document.getElementById('coach-toggle-hrzone');
+  const coachToggleCombat = document.getElementById('coach-toggle-combat');
+  const coachToggleUi = document.getElementById('coach-toggle-ui');
+  const btnCoachTest = document.getElementById('btn-coach-test');
+  const btnCoachClose = document.getElementById('btn-coach-close');
+
+  const navLiveDot = document.getElementById('nav-live-dot');
+  const pocketHrBpm = document.getElementById('pocket-hr-bpm');
+  const pocketHrZone = document.getElementById('pocket-hr-zone');
+  const pocketBossName = document.getElementById('pocket-boss-name');
+  const pocketBossHpText = document.getElementById('pocket-boss-hp-text');
+  const pocketBossHpFill = document.getElementById('pocket-boss-hp-fill');
+
+  const runSummaryModal = document.getElementById('run-summary-modal');
+  const summaryDateLabel = document.getElementById('summary-date-label');
+  const summaryDistEl = document.getElementById('summary-dist');
+  const summaryPaceEl = document.getElementById('summary-pace');
+  const summaryTimeEl = document.getElementById('summary-time');
+  const summaryCalEl = document.getElementById('summary-cal');
+  const summaryBossesEl = document.getElementById('summary-bosses');
+  const summaryRoamingEl = document.getElementById('summary-roaming');
+  const summaryGoblinsEl = document.getElementById('summary-goblins');
+  const summaryLootChipsEl = document.getElementById('summary-loot-chips');
+  const summarySplitsBoxEl = document.getElementById('summary-splits-box');
+  const summarySplitsListEl = document.getElementById('summary-splits-list');
+  const btnSummaryGpx = document.getElementById('btn-summary-gpx');
+  const btnSummaryClose = document.getElementById('btn-summary-close');
 
   const priceElixirEl = document.getElementById('price-elixir');
   const btnBuyElixir = document.getElementById('btn-buy-elixir');
@@ -949,11 +1058,27 @@
   }
 
   function showToast(msg) {
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
     gameToastEl.textContent = msg;
     gameToastEl.classList.add('show');
-    setTimeout(() => {
+    toastTimer = setTimeout(() => {
       gameToastEl.classList.remove('show');
+      toastTimer = null;
     }, 2800);
+  }
+
+  function flashBossHit(isStrong = false) {
+    if (!bossCardEl) return;
+    bossCardEl.classList.remove('hit-flash', 'weak-flash');
+    void bossCardEl.offsetWidth;
+    bossCardEl.classList.add(isStrong ? 'weak-flash' : 'hit-flash');
+    if (bossFlashTimer) clearTimeout(bossFlashTimer);
+    bossFlashTimer = setTimeout(() => {
+      bossCardEl.classList.remove('hit-flash', 'weak-flash');
+    }, 480);
   }
 
   function triggerOverdriveBuff(seconds = 60) {
@@ -1097,15 +1222,22 @@
       const chestChance = setCounts.darktempest >= 4 ? 0.85 : 0.65;
       if (Math.random() < chestChance) {
         gameState.chestsAvailable += 1;
+        recordSessionLoot({ chests: 1 });
         showToast('📦 สัญชาตญาณเงาตรวจพบ: คุณค้นพบหีบสมบัติดันเจี้ยน!');
-        speakVoice('ค้นพบหีบสมบัติใหม่');
+        speakVoice('ค้นพบหีบสมบัติใหม่', false, 'combat');
       }
     }
 
     if (runDistanceKm >= nextKmAnnounceCheckpoint) {
+      const kmMark = Math.floor(nextKmAnnounceCheckpoint);
+      const splitSec = Math.max(1, runSeconds - (sessionStats.lastSplitSec || 0));
+      sessionStats.lastSplitSec = runSeconds;
+      const splitPaceStr = calculatePace(splitSec, 1.0);
+      sessionStats.kmSplits.push({ km: kmMark, splitSec, paceStr: splitPaceStr });
+
       const currentPace = calculatePace(runSeconds, runDistanceKm);
       const bossRemainPct = Math.round((gameState.bossHpRemain / bossMaxHp) * 100);
-      speakVoice(`ผ่านไปแล้ว ${Math.floor(runDistanceKm)} กิโลเมตร เพซเฉลี่ย ${currentPace} เลือดบอสเหลืออีก ${bossRemainPct} เปอร์เซ็นต์`);
+      speakVoice(`ผ่านไปแล้ว ${kmMark} กิโลเมตร เพซเฉลี่ย ${currentPace} เลือดบอสเหลืออีก ${bossRemainPct} เปอร์เซ็นต์`, false, 'distance');
       nextKmAnnounceCheckpoint += 1.0;
     }
   }
@@ -1137,17 +1269,24 @@
     };
     hrZoneBadgeEl.textContent = zoneNames[zone] || `Zone ${zone}`;
 
+    runHudEl.classList.remove('hr-zone-glow-2', 'hr-zone-glow-4', 'hr-zone-glow-5');
+    if (zone === 2 || zone === 4 || zone === 5) {
+      runHudEl.classList.add(`hr-zone-glow-${zone}`);
+    }
+
     if (zone !== previousHrZone && isRunning) {
       if (zone === 3) {
-        speakVoice('เข้าสู่โซนสาม สภาวะเบอร์เซิร์กปะทุ! พลังโจมตีติดคริติคอลร้อยเปอร์เซ็นต์', true);
+        triggerHaptic('engage');
+        speakVoice('เข้าสู่โซนสาม สภาวะเบอร์เซิร์กปะทุ! พลังโจมตีติดคริติคอลร้อยเปอร์เซ็นต์', true, 'hrZone');
         showToast('⚡ BERSERK FRENZY: ชีพจร Zone 3 ล็อกเป้า! คริติคอล 100%');
       } else if (zone === 5) {
-        speakVoice('คำเตือน! อัตราการเต้นหัวใจสูงเกินพิกัด กรุณาผ่อนฝีเท้าเพื่อความปลอดภัย', true);
+        triggerHaptic('goblin');
+        speakVoice('คำเตือน! อัตราการเต้นหัวใจสูงเกินพิกัด กรุณาผ่อนฝีเท้าเพื่อความปลอดภัย', true, 'hrZone');
         showToast('⚠️ ระวัง! อัตราการเต้นหัวใจแตะ Zone 5 อันตราย');
       } else if (zone === 2) {
-        speakVoice('เข้าสู่โซนสอง สมาธิเงาทำงาน ฟื้นฟูมานาและค่าประสบการณ์ไวขึ้น');
+        speakVoice('เข้าสู่โซนสอง สมาธิเงาทำงาน ฟื้นฟูมานาและค่าประสบการณ์ไวขึ้น', false, 'hrZone');
       } else if (previousHrZone === 3 && zone !== 3) {
-        speakVoice('หลุดจากโซนสาม สภาวะเบอร์เซิร์กสงบลง');
+        speakVoice('หลุดจากโซนสาม สภาวะเบอร์เซิร์กสงบลง', false, 'hrZone');
       }
       previousHrZone = zone;
     }
@@ -1293,17 +1432,72 @@
     connectBluetoothHeartRate(true);
   });
 
+  function syncAudioCoachUI() {
+    const coach = getAudioCoachConfig();
+    if (voiceToggleBtn) {
+      voiceToggleBtn.classList.toggle('muted', !coach.enabled);
+      voiceToggleBtn.textContent = coach.enabled ? '🔊 เปิด' : '🔇 ปิด';
+    }
+    if (coachToggleMaster) coachToggleMaster.checked = !!coach.enabled;
+    if (coachToggleDistance) coachToggleDistance.checked = !!coach.distance;
+    if (coachToggleHrZone) coachToggleHrZone.checked = !!coach.hrZone;
+    if (coachToggleCombat) coachToggleCombat.checked = !!coach.combat;
+    if (coachToggleUi) coachToggleUi.checked = !!coach.ui;
+  }
+
   voiceToggleBtn.addEventListener('click', () => {
-    isVoiceEnabled = !isVoiceEnabled;
-    voiceToggleBtn.classList.toggle('muted', !isVoiceEnabled);
-    voiceToggleBtn.textContent = `🔊 เสียง: ${isVoiceEnabled ? 'เปิด' : 'ปิด'}`;
-    if (isVoiceEnabled) {
-      speakVoice('เปิดระบบเสียงผู้ช่วยนำทาง');
+    const coach = getAudioCoachConfig();
+    coach.enabled = !coach.enabled;
+    syncAudioCoachUI();
+    saveGame();
+    if (coach.enabled) {
+      speakVoice('เปิดระบบเสียงโค้ชนำทาง', true, null);
+      showToast('🔊 เปิดเสียงโค้ชแล้ว');
     } else {
       window.speechSynthesis.cancel();
-      showToast('ปิดระบบเสียงบรรยาย');
+      showToast('🔇 ปิดเสียงโค้ชแล้ว');
     }
   });
+
+  if (btnAudioCoachSettings && audioCoachModal) {
+    btnAudioCoachSettings.addEventListener('click', () => {
+      syncAudioCoachUI();
+      audioCoachModal.style.display = 'flex';
+    });
+  }
+  if (btnCoachClose && audioCoachModal) {
+    btnCoachClose.addEventListener('click', () => {
+      audioCoachModal.style.display = 'none';
+    });
+  }
+  if (btnCoachTest) {
+    btnCoachTest.addEventListener('click', () => {
+      const coach = getAudioCoachConfig();
+      if (!coach.enabled) {
+        showToast('กรุณาเปิดสวิตช์หลักของเสียงโค้ชก่อนทดสอบ');
+        return;
+      }
+      speakVoice('ระบบเสียงโค้ชพร้อมนำทางนักล่าเงาแล้วครับ', true, null);
+    });
+  }
+
+  const bindCoachCheck = (el, key) => {
+    if (!el) return;
+    el.addEventListener('change', () => {
+      const coach = getAudioCoachConfig();
+      coach[key] = el.checked;
+      if (key === 'enabled' && !el.checked && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      syncAudioCoachUI();
+      saveGame();
+    });
+  };
+  bindCoachCheck(coachToggleMaster, 'enabled');
+  bindCoachCheck(coachToggleDistance, 'distance');
+  bindCoachCheck(coachToggleHrZone, 'hrZone');
+  bindCoachCheck(coachToggleCombat, 'combat');
+  bindCoachCheck(coachToggleUi, 'ui');
 
   function updateHistoryAccordionUI() {
     if (gameState.isHistoryCollapsed) {
@@ -1338,11 +1532,11 @@
       gameState.inventory.push(newItem);
       const setLabel = SET_DATABASE[newItem.setId] ? ` [${SET_DATABASE[newItem.setId].name}]` : '';
       showToast(`🎁 พบอุปกรณ์: [${newItem.rarity.toUpperCase()}] ${newItem.name}${setLabel}!`);
-      speakVoice(`ได้รับอุปกรณ์ระดับ ${newItem.rarity}`);
+      speakVoice(`ได้รับอุปกรณ์ระดับ ${newItem.rarity}`, false, 'ui');
     } else if (roll < 0.65) {
       const droppedRune = rollRandomRuneDrop(false);
       showToast(`🪨 พบหินรูนโบราณ: ${droppedRune.name} Rune! (${droppedRune.statDesc})`);
-      speakVoice(`ได้รับหินรูน ${droppedRune.name}`);
+      speakVoice(`ได้รับหินรูน ${droppedRune.name}`, false, 'ui');
     } else if (roll < 0.85) {
       const loopGoldBonus = 1 + ((gameState.bossLoopCycle || 0) * 0.2);
       const goldDrop = Math.floor((120 + Math.random() * 220) * loopGoldBonus);
@@ -1355,7 +1549,7 @@
     } else {
       gameState.statPoints = (gameState.statPoints || 0) + 1;
       showToast(`🌟 JACKPOT! หีบสมบัติมอบ +1 แต้มสเตตัสอิสระ!`);
-      speakVoice('แจ็กพอต ได้รับแต้มสเตตัสอิสระ');
+      speakVoice('แจ็กพอต ได้รับแต้มสเตตัสอิสระ', false, 'ui');
     }
 
     saveGame();
@@ -2441,8 +2635,22 @@
 
     updateAutoCastUI();
     flowBadgeEl.style.display = isFlowStateActive ? 'inline-block' : 'none';
+    document.body.classList.toggle('is-hunting', isRunning);
+    if (navLiveDot) {
+      navLiveDot.style.display = (isRunning && activeTabId !== 'tab-hunt') ? 'block' : 'none';
+    }
+
+    // Pocket Mode Sync (Distance, Time, HR Zone & Boss HP)
     pocketDistVal.textContent = `${runDistanceKm.toFixed(2)} KM`;
     pocketTimeVal.textContent = timeValEl.textContent;
+    if (pocketHrBpm) pocketHrBpm.textContent = currentHeartRate > 0 ? currentHeartRate : '--';
+    if (pocketHrZone) {
+      pocketHrZone.className = `pocket-hr-zone zone-${currentHrZone}`;
+      pocketHrZone.textContent = currentHrZone > 0 ? `Zone ${currentHrZone}` : 'ยังไม่เชื่อมต่อ';
+    }
+    if (pocketBossName) pocketBossName.textContent = isLoop ? `Awakened ${boss.name}` : boss.name;
+    if (pocketBossHpText) pocketBossHpText.textContent = `${gameState.bossHpRemain.toFixed(2)} / ${currentBossMaxHp.toFixed(2)} กม.`;
+    if (pocketBossHpFill) pocketBossHpFill.style.width = `${hpPercent}%`;
 
     if (!isBleConnected) {
       btnBleConnect.textContent = gameState.lastBleDeviceName ? `🔗 เชื่อมต่อ: ${gameState.lastBleDeviceName}` : '🔗 เชื่อมต่อสายคาดอก BLE';
@@ -2452,6 +2660,9 @@
     btnBuyCharm.disabled = gameState.gold < getCharmPrice();
     btnBuyEye.disabled = gameState.gold < getEyePrice();
     btnBuyElixir.disabled = gameState.gold < getElixirPrice();
+    if (btnBuyBag) {
+      btnBuyBag.disabled = (getMaxInventorySlots() >= 150) || (gameState.gold < getBagPrice());
+    }
   }
 
   function renderShopRateText(el, itemKey) {
@@ -2494,6 +2705,7 @@
     if (btnBuyBag) {
       const isMaxBag = getMaxInventorySlots() >= 150;
       btnBuyBag.textContent = isMaxBag ? 'เต็มแล้ว' : 'ขยาย';
+      btnBuyBag.disabled = isMaxBag || (gameState.gold < getBagPrice());
     }
   }
 
@@ -2532,7 +2744,7 @@
           gameState.gold += q.rewardGold;
           addExp(q.rewardExp);
           showToast(`🎁 เคลมภารกิจสำเร็จ! +${q.rewardGold.toLocaleString()} ทอง`);
-          speakVoice(`เคลมภารกิจสำเร็จ ได้รับ ${q.rewardGold} เหรียญทอง`);
+          speakVoice(`เคลมภารกิจสำเร็จ ได้รับ ${q.rewardGold} เหรียญทอง`, false, 'ui');
           saveGame();
           renderUI();
         }
@@ -2620,7 +2832,7 @@
           gameState.gold += a.rewardGold;
           addExp(a.rewardExp);
           showToast(`🏆 ปลดล็อกเกียรติยศ! +${a.rewardGold} ทอง & EXP`);
-          speakVoice('ปลดล็อกรางวัลเกียรติยศแห่งเงา');
+          speakVoice('ปลดล็อกรางวัลเกียรติยศแห่งเงา', false, 'ui');
           saveGame();
           renderUI();
         }
@@ -2729,6 +2941,35 @@
     });
   }
 
+  function resetSessionVisualsAndBuffers() {
+    runDistanceKm = 0.0;
+    runSeconds = 0;
+    sessionBossKills = 0;
+    nextChestKmCheckpoint = 1.0;
+    nextKmAnnounceCheckpoint = 1.0;
+    currentGpxTrack = [];
+    paceSamples = [];
+    sessionStats = createEmptySessionStats();
+    isOverdriveActive = false;
+    overdriveSecondsRemaining = 0;
+    isFrenzyActive = false;
+    isFlowStateActive = false;
+    rhythmBaselinePace = null;
+    rhythmConsistentDistance = 0.0;
+    flowGraceStrikes = 0;
+    tempestCritBuffSeconds = 0;
+    runHudEl.classList.remove('overdrive-active', 'frenzy-active');
+    if (overdriveBannerEl) overdriveBannerEl.style.display = 'none';
+    if (frenzyBannerEl) frenzyBannerEl.style.display = 'none';
+    if (timeValEl) timeValEl.textContent = '00:00:00';
+    if (paceValEl) paceValEl.textContent = `--'--"`;
+    if (btnRunText) btnRunText.textContent = 'เริ่มออกล่า';
+    if (btnFinishRun) btnFinishRun.setAttribute('disabled', 'true');
+    cancelUnlockHold();
+    if (pocketOverlay) pocketOverlay.style.display = 'none';
+    document.body.classList.remove('is-hunting');
+  }
+
   if (btnModalCreateChar) {
     btnModalCreateChar.addEventListener('click', () => {
       const enteredName = (inputCharNameEl ? inputCharNameEl.value.trim() : '') || 'Abyss Stalker';
@@ -2742,9 +2983,8 @@
 
       gameState = fresh;
       if (App.CombatEngine) App.CombatEngine.resetSessionCombat();
-      runDistanceKm = 0.0;
-      runSeconds = 0;
-      sessionBossKills = 0;
+      resetSessionVisualsAndBuffers();
+      syncAudioCoachUI();
 
       if (App.MapEngine) App.MapEngine.ensureMonstersSpawned();
 
@@ -2752,7 +2992,7 @@
       renderUI();
       closeCharacterModal();
       showToast(`✨ สร้างตัวละครใหม่ "${enteredName}" สำเร็จ! เริ่มต้นการเดินทาง`);
-      speakVoice(`สร้างตัวละครใหม่ ${enteredName} เริ่มต้นการล่า`, true);
+      speakVoice(`สร้างตัวละครใหม่ ${enteredName} เริ่มต้นการล่า`, true, 'ui');
     });
   }
 
@@ -2768,9 +3008,8 @@
 
       gameState = fresh;
       if (App.CombatEngine) App.CombatEngine.resetSessionCombat();
-      runDistanceKm = 0.0;
-      runSeconds = 0;
-      sessionBossKills = 0;
+      resetSessionVisualsAndBuffers();
+      syncAudioCoachUI();
 
       if (App.MapEngine) App.MapEngine.ensureMonstersSpawned();
 
@@ -2778,7 +3017,7 @@
       renderUI();
       closeCharacterModal();
       showToast(`🗑️ ลบตัวละครเดิมเรียบร้อยแล้ว กรุณาตั้งชื่อตัวละครใหม่`);
-      speakVoice('ลบตัวละครเดิมเรียบร้อยแล้ว');
+      speakVoice('ลบตัวละครเดิมเรียบร้อยแล้ว', false, 'ui');
       setTimeout(() => openCharacterModal(), 500);
     });
   }
@@ -2795,7 +3034,7 @@
       scheduleBatchVoice('elixir', () => {
         const count = voiceBatchState.elixirCount;
         voiceBatchState.elixirCount = 0;
-        speakVoice(count === 1 ? 'ดื่มน้ำยาจิตวิญญาณ ได้รับหนึ่งแต้มสเตตัส' : `ดื่มน้ำยาจิตวิญญาณ ${count} ขวด ได้รับ ${count} แต้มสเตตัส`, true);
+        speakVoice(count === 1 ? 'ดื่มน้ำยาจิตวิญญาณ ได้รับหนึ่งแต้มสเตตัส' : `ดื่มน้ำยาจิตวิญญาณ ${count} ขวด ได้รับ ${count} แต้มสเตตัส`, true, 'ui');
       }, 900);
 
       saveGame();
@@ -2818,7 +3057,7 @@
         showToast(`❌ ตีบวกล้มเหลว! โอกาสสำเร็จครั้งถัดไป +10%`);
       }
       scheduleBatchVoice('blade', () => {
-        speakVoice(voiceBatchState.bladeSuccessLevel !== null ? `ตีบวกดาบเงาสำเร็จ เลเวล ${voiceBatchState.bladeSuccessLevel}` : 'การตีบวกล้มเหลว ได้รับโบนัสก้าวหน้า', true);
+        speakVoice(voiceBatchState.bladeSuccessLevel !== null ? `ตีบวกดาบเงาสำเร็จ เลเวล ${voiceBatchState.bladeSuccessLevel}` : 'การตีบวกล้มเหลว ได้รับโบนัสก้าวหน้า', true, 'ui');
         voiceBatchState.bladeSuccessLevel = null;
       }, 850);
       saveGame();
@@ -2841,7 +3080,7 @@
         showToast(`❌ เสริมพลังล้มเหลว! โอกาสสำเร็จครั้งถัดไป +10%`);
       }
       scheduleBatchVoice('charm', () => {
-        speakVoice(voiceBatchState.charmSuccessLevel !== null ? `เสริมพลังเครื่องรางสำเร็จ เลเวล ${voiceBatchState.charmSuccessLevel}` : 'การอัปเกรดล้มเหลว ได้รับโบนัสก้าวหน้า', true);
+        speakVoice(voiceBatchState.charmSuccessLevel !== null ? `เสริมพลังเครื่องรางสำเร็จ เลเวล ${voiceBatchState.charmSuccessLevel}` : 'การอัปเกรดล้มเหลว ได้รับโบนัสก้าวหน้า', true, 'ui');
         voiceBatchState.charmSuccessLevel = null;
       }, 850);
       saveGame();
@@ -2865,7 +3104,7 @@
     gameState.upgrades.bag = (gameState.upgrades.bag || 0) + 1;
     const newMax = getMaxInventorySlots();
     showToast('🎒 ขยายขนาดกระเป๋าสำเร็จเป็น ' + newMax + ' ช่อง! (+5 ช่อง)');
-    speakVoice('ขยายขนาดกระเป๋าเก็บไอเทมเป็น ' + newMax + ' ช่อง สำเร็จ', true);
+    speakVoice('ขยายขนาดกระเป๋าเก็บไอเทมเป็น ' + newMax + ' ช่อง สำเร็จ', true, 'ui');
     saveGame();
     renderUI();
   }
@@ -2888,7 +3127,7 @@
         showToast(`❌ เบิกเนตรล้มเหลว! โอกาสสำเร็จครั้งถัดไป +10%`);
       }
       scheduleBatchVoice('eye', () => {
-        speakVoice(voiceBatchState.eyeSuccessLevel !== null ? `เบิกเนตรอเวจีสำเร็จ เลเวล ${voiceBatchState.eyeSuccessLevel}` : 'การอัปเกรดล้มเหลว ได้รับโบนัสก้าวหน้า', true);
+        speakVoice(voiceBatchState.eyeSuccessLevel !== null ? `เบิกเนตรอเวจีสำเร็จ เลเวล ${voiceBatchState.eyeSuccessLevel}` : 'การอัปเกรดล้มเหลว ได้รับโบนัสก้าวหน้า', true, 'ui');
         voiceBatchState.eyeSuccessLevel = null;
       }, 850);
       saveGame();
@@ -2994,6 +3233,7 @@
       bossIndex: gameState.bossIndex,
       bossHpRemain: gameState.bossHpRemain,
       bossLoopCycle: gameState.bossLoopCycle,
+      sessionStats,
       savedAt: Date.now()
     };
     DB.saveActiveRun(runSnapshot).catch(() => {});
@@ -3011,6 +3251,7 @@
       if (App.CombatEngine) App.CombatEngine.restoreBossVulnerableTimer(activeRun.bossVulnerableTimer || 0);
       nextChestKmCheckpoint = activeRun.nextChestKmCheckpoint || 1.0;
       nextKmAnnounceCheckpoint = activeRun.nextKmAnnounceCheckpoint || 1.0;
+      sessionStats = Object.assign(createEmptySessionStats(), activeRun.sessionStats || {});
 
       if (typeof activeRun.bossIndex === 'number') gameState.bossIndex = activeRun.bossIndex;
       if (typeof activeRun.bossHpRemain === 'number') gameState.bossHpRemain = activeRun.bossHpRemain;
@@ -3270,17 +3511,26 @@
 
     await DB.addRunRecord(historyItem);
 
-    runDistanceKm = 0.0;
-    runSeconds = 0;
-    sessionBossKills = 0;
-    nextChestKmCheckpoint = 1.0;
-    nextKmAnnounceCheckpoint = 1.0;
-    currentGpxTrack = [];
-    paceSamples = [];
-    timeValEl.textContent = '00:00:00';
-    paceValEl.textContent = `--'--"`;
-    btnRunText.textContent = 'เริ่มออกล่า';
-    btnFinishRun.setAttribute('disabled', 'true');
+    const summarySnapshot = {
+      timestamp: historyItem.timestamp,
+      displayDate: historyItem.displayDate,
+      distanceKm: historyItem.distanceKm,
+      formattedTime: historyItem.formattedTime,
+      pace: historyItem.pace,
+      calories: historyItem.calories,
+      bossKills: historyItem.bossKills,
+      hasGpx: historyItem.gpxTrack && historyItem.gpxTrack.length > 0,
+      totalExp: (sessionStats.exp || 0) + bonusExp,
+      totalGold: sessionStats.gold || 0,
+      roamingKills: sessionStats.roamingKills || 0,
+      goblins: sessionStats.goblins || 0,
+      chests: sessionStats.chests || 0,
+      runes: [...(sessionStats.runes || [])],
+      tomes: Object.assign({}, sessionStats.tomes || {}),
+      kmSplits: [...(sessionStats.kmSplits || [])]
+    };
+
+    resetSessionVisualsAndBuffers();
 
     gameState.bossLoopCycle = 0;
     gameState.bossIndex = 0;
@@ -3290,6 +3540,73 @@
     saveGame();
     renderUI();
     await renderHistoryAndDailyUI();
+    openRunSummaryModal(summarySnapshot);
+  }
+
+  function openRunSummaryModal(data) {
+    if (!runSummaryModal || !data) return;
+    lastFinishedRunTimestamp = data.timestamp;
+    if (summaryDateLabel) summaryDateLabel.textContent = data.displayDate;
+    if (summaryDistEl) summaryDistEl.textContent = `${data.distanceKm.toFixed(2)} กม.`;
+    if (summaryPaceEl) summaryPaceEl.textContent = data.pace;
+    if (summaryTimeEl) summaryTimeEl.textContent = data.formattedTime;
+    if (summaryCalEl) summaryCalEl.textContent = `${data.calories} kcal`;
+    if (summaryBossesEl) summaryBossesEl.textContent = data.bossKills;
+    if (summaryRoamingEl) summaryRoamingEl.textContent = data.roamingKills;
+    if (summaryGoblinsEl) summaryGoblinsEl.textContent = data.goblins;
+
+    if (summaryLootChipsEl) {
+      summaryLootChipsEl.innerHTML = '';
+      const addChip = (text, cls = '') => {
+        const chip = document.createElement('span');
+        chip.className = `summary-loot-chip ${cls}`.trim();
+        chip.textContent = text;
+        summaryLootChipsEl.appendChild(chip);
+      };
+      addChip(`⭐ +${data.totalExp.toLocaleString()} EXP`, 'exp');
+      if (data.totalGold > 0) addChip(`🪙 +${data.totalGold.toLocaleString()} ทอง`, 'gold');
+      if (data.chests > 0) addChip(`📦 หีบสมบัติ x${data.chests}`, 'gold');
+      if (data.runes.length > 0) addChip(`🪨 หินรูน x${data.runes.length} (${data.runes.slice(0, 4).join(', ')}${data.runes.length > 4 ? '...' : ''})`);
+      Object.keys(data.tomes).forEach(elKey => {
+        const elInfo = ELEMENT_DATABASE[elKey];
+        if (elInfo && data.tomes[elKey] > 0) {
+          addChip(`📕 คัมภีร์${elInfo.name} x${data.tomes[elKey]}`);
+        }
+      });
+    }
+
+    if (summarySplitsBoxEl && summarySplitsListEl) {
+      if (data.kmSplits && data.kmSplits.length > 0) {
+        summarySplitsBoxEl.style.display = 'flex';
+        summarySplitsListEl.innerHTML = '';
+        data.kmSplits.forEach(sp => {
+          const row = document.createElement('div');
+          row.className = 'summary-split-row';
+          row.innerHTML = `<span>กม.ที่ ${sp.km}</span><span class="summary-split-pace">${sp.paceStr} /กม.</span>`;
+          summarySplitsListEl.appendChild(row);
+        });
+      } else {
+        summarySplitsBoxEl.style.display = 'none';
+      }
+    }
+
+    if (btnSummaryGpx) {
+      btnSummaryGpx.style.display = data.hasGpx ? 'inline-block' : 'none';
+    }
+    runSummaryModal.style.display = 'flex';
+  }
+
+  if (btnSummaryClose && runSummaryModal) {
+    btnSummaryClose.addEventListener('click', () => {
+      runSummaryModal.style.display = 'none';
+    });
+  }
+  if (btnSummaryGpx) {
+    btnSummaryGpx.addEventListener('click', () => {
+      if (lastFinishedRunTimestamp) {
+        window.downloadRunGPX(lastFinishedRunTimestamp);
+      }
+    });
   }
 
   function upgradeStat(statKey) {
@@ -3408,6 +3725,10 @@
   }
 
   function switchTab(tabId) {
+    activeTabId = tabId;
+    if (navLiveDot) {
+      navLiveDot.style.display = (isRunning && activeTabId !== 'tab-hunt') ? 'block' : 'none';
+    }
     document.querySelectorAll('.tab-page').forEach(page => {
       page.classList.remove('active');
       page.style.display = 'none';
@@ -3450,6 +3771,10 @@
     renderHUD,
     showToast,
     speakVoice,
+    triggerHaptic,
+    flashBossHit,
+    hasActiveRuneword,
+    recordSessionLoot,
     addExp,
     addUltimateCharge,
     rollRandomRuneDrop,
@@ -3485,6 +3810,7 @@
   }
 
   await loadGameState();
+  syncAudioCoachUI();
   await checkAndRestoreActiveRun();
   if (App.MagicEngine) App.MagicEngine.initControls();
   if (App.MapEngine) App.MapEngine.init();

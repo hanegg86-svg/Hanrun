@@ -157,7 +157,8 @@
         <div class="hud-status-row">
           <span class="gps-badge" id="gps-status">GPS: พร้อมใช้งาน</span>
           <div class="hud-status-actions">
-            <button class="voice-toggle-btn" id="voice-toggle-btn" type="button" title="เปิด/ปิดเสียงบรรยาย">🔊 เสียง: เปิด</button>
+            <button class="voice-toggle-btn" id="voice-toggle-btn" type="button" title="เปิด/ปิดเสียงบรรยาย">🔊 เปิด</button>
+            <button class="voice-settings-btn" id="btn-audio-coach-settings" type="button" title="ตั้งค่าเสียงโค้ช">🎚️</button>
             <button class="pocket-btn" id="pocket-btn" type="button" title="พักหน้าจอ/ป้องกันสัมผัส">🔒 พักจอ</button>
             <button class="sim-toggle-btn" id="sim-toggle-btn" type="button">จำลอง: ปิด</button>
           </div>
@@ -214,9 +215,9 @@
               <span class="mana-label">💧 MANA (MP)</span>
               <span class="mana-val" id="mana-val-text">100 / 100</span>
             </div>
-            <button class="btn-automagic-toggle" id="btn-automagic-toggle" type="button" title="ร่ายเวทชนะทางธาตุอัตโนมัติ">
+            <button class="btn-automagic-toggle" id="btn-automagic-toggle" type="button" title="ร่ายเวทชนะทางธาตุอัตโนมัติ (15/30/60 วิ)">
               <span class="automagic-dot"></span>
-              <span id="automagic-status-text">ออโต้เวท: ปิด</span>
+              <span id="automagic-status-text">🎯 ออโต้แพ้ทาง: ปิด</span>
             </button>
           </div>
           <div class="mana-bar-track">
@@ -359,7 +360,7 @@
           <h2 class="section-title">📚 คัมภีร์เวทมนตร์ 6 ธาตุ (Spell Tomes)</h2>
           <span class="tomes-hint" id="tomes-max-mp-badge">Max MP: 100</span>
         </div>
-        <p class="tomes-desc">ปราบมอนสเตอร์พิเศษบนแผนที่เพื่อรับคัมภีร์ธาตุ และกดอัปเกรดเพิ่มความแรงเวท (+15% ต่อเลเวล)</p>
+        <p class="tomes-desc">ปราบมอนสเตอร์พิเศษบนแผนที่เพื่อรับคัมภีร์ธาตุ และกดอัปเกรดเพิ่มความแรงเวท (+25% ต่อเลเวลแบบทบต้น)</p>
         <div class="tomes-grid" id="tomes-grid">
           <!-- Populated dynamically by MagicEngine -->
         </div>
@@ -656,6 +657,7 @@
     <!-- FIXED BOTTOM NAVIGATION BAR -->
     <nav class="bottom-nav">
       <button class="nav-tab-btn active" data-tab="tab-hunt" type="button">
+        <span class="nav-live-dot" id="nav-live-dot" style="display: none;" title="กำลังออกล่าอยู่"></span>
         <span class="nav-icon">🏃</span>
         <span class="nav-label">ออกล่า</span>
         <span class="nav-badge" id="badge-hunt" style="display: none;">!</span>
@@ -736,7 +738,7 @@
       </div>
     </div>
 
-    <!-- Pocket Mode / Screen Saver Overlay -->
+    <!-- Pocket Mode / Screen Saver Overlay (Upgraded with HR & Boss HP) -->
     <div class="pocket-overlay" id="pocket-overlay" style="display: none;">
       <div class="pocket-content">
         <div class="pocket-lock-icon">🔒</div>
@@ -751,9 +753,133 @@
           </div>
         </div>
         <div class="pocket-metric-sub" id="pocket-time-val">00:00:00</div>
+        <div class="pocket-hr-row" id="pocket-hr-row">
+          <span class="pocket-hr-val">❤️ <strong id="pocket-hr-bpm">--</strong> BPM</span>
+          <span class="pocket-hr-zone" id="pocket-hr-zone">ยังไม่เชื่อมต่อ</span>
+        </div>
+        <div class="pocket-boss-box" id="pocket-boss-box">
+          <div class="pocket-boss-meta">
+            <span id="pocket-boss-name">Gargoyle of the Crypt</span>
+            <span id="pocket-boss-hp-text">2.00 / 2.00 กม.</span>
+          </div>
+          <div class="pocket-boss-track">
+            <div class="pocket-boss-fill" id="pocket-boss-hp-fill" style="width: 100%;"></div>
+          </div>
+        </div>
         <div class="pocket-unlock-guide">แตะค้างไว้ 1.5 วินาทีเพื่อปลดล็อก</div>
         <div class="pocket-progress-track">
           <div class="pocket-progress-fill" id="pocket-unlock-bar"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Audio Coach Settings Modal -->
+    <div class="modal-overlay" id="audio-coach-modal" style="display: none;">
+      <div class="modal-card modal-card-scrollable">
+        <div class="modal-header">
+          <span class="modal-item-icon">🎚️</span>
+          <div class="modal-header-info">
+            <h3 class="modal-item-name">ตั้งค่าเสียงโค้ช (Audio Coach)</h3>
+            <span class="modal-item-rarity" style="color: #38bdf8;">เลือกหมวดเสียงที่ไม่รบกวนเพลงวิ่ง</span>
+          </div>
+        </div>
+        <div class="modal-body coach-settings-body">
+          <label class="coach-toggle-row">
+            <div class="coach-toggle-info">
+              <span class="coach-toggle-title">🔊 เปิดใช้งานเสียงโค้ชทั้งหมด</span>
+              <span class="coach-toggle-sub">สวิตช์หลักเปิด/ปิดเสียงบรรยายภาษาไทย</span>
+            </div>
+            <input type="checkbox" id="coach-toggle-master" class="coach-checkbox" checked>
+          </label>
+          <div class="char-modal-divider"></div>
+          <label class="coach-toggle-row">
+            <div class="coach-toggle-info">
+              <span class="coach-toggle-title">📍 แจ้งเตือนระยะทางทุก 1 กม.</span>
+              <span class="coach-toggle-sub">บอกระยะทาง เพซเฉลี่ย และเลือดบอสที่เหลือ</span>
+            </div>
+            <input type="checkbox" id="coach-toggle-distance" class="coach-checkbox" checked>
+          </label>
+          <label class="coach-toggle-row">
+            <div class="coach-toggle-info">
+              <span class="coach-toggle-title">❤️ แจ้งเตือนชีพจร HR Zone & Berserk</span>
+              <span class="coach-toggle-sub">เตือนเมื่อเข้า Zone 2, Berserk Zone 3 และอันตราย Zone 5</span>
+            </div>
+            <input type="checkbox" id="coach-toggle-hrzone" class="coach-checkbox" checked>
+          </label>
+          <label class="coach-toggle-row">
+            <div class="coach-toggle-info">
+              <span class="coach-toggle-title">⚔️ เสียงการต่อสู้ บอส & อีเวนต์</span>
+              <span class="coach-toggle-sub">โกบลินเงา, ปะทะมอนสเตอร์ 80 ม., ร่ายเวท/ไม้ตาย, ปราบบอส</span>
+            </div>
+            <input type="checkbox" id="coach-toggle-combat" class="coach-checkbox" checked>
+          </label>
+          <label class="coach-toggle-row">
+            <div class="coach-toggle-info">
+              <span class="coach-toggle-title">🏪 เสียงทั่วไป (ร้านค้า / หีบ / อัปเกรด)</span>
+              <span class="coach-toggle-sub">ปิดส่วนนี้ได้หากต้องการความเงียบตอนจัดการของ</span>
+            </div>
+            <input type="checkbox" id="coach-toggle-ui" class="coach-checkbox" checked>
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-modal-action btn-equip" id="btn-coach-test" type="button">🔊 ทดสอบเสียง</button>
+          <button class="btn-modal-action btn-cancel" id="btn-coach-close" type="button">ปิด</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Post-Run RPG Summary Modal -->
+    <div class="modal-overlay" id="run-summary-modal" style="display: none;">
+      <div class="modal-card modal-card-summary modal-card-scrollable">
+        <div class="modal-header">
+          <span class="modal-item-icon">🏆</span>
+          <div class="modal-header-info">
+            <h3 class="modal-item-name">สรุปผลการออกล่า (Hunt Summary)</h3>
+            <span class="modal-item-rarity" id="summary-date-label" style="color: var(--gold-glow);">Session Complete</span>
+          </div>
+        </div>
+        <div class="modal-body summary-body">
+          <div class="summary-hero-grid">
+            <div class="summary-stat-box highlight">
+              <span class="summary-stat-lbl">ระยะทาง</span>
+              <span class="summary-stat-val" id="summary-dist">0.00 กม.</span>
+            </div>
+            <div class="summary-stat-box">
+              <span class="summary-stat-lbl">เพซเฉลี่ย</span>
+              <span class="summary-stat-val" id="summary-pace">--'--"</span>
+            </div>
+            <div class="summary-stat-box">
+              <span class="summary-stat-lbl">เวลาที่ใช้</span>
+              <span class="summary-stat-val" id="summary-time">00:00:00</span>
+            </div>
+            <div class="summary-stat-box">
+              <span class="summary-stat-lbl">แคลอรี</span>
+              <span class="summary-stat-val" id="summary-cal">0 kcal</span>
+            </div>
+          </div>
+
+          <div class="summary-section-box">
+            <div class="summary-section-title">⚔️ ผลงานการล่าในรอบนี้</div>
+            <div class="summary-combat-row">
+              <span>👹 บอส: <strong id="summary-bosses">0</strong></span>
+              <span>🗺️ อสูรแผนที่: <strong id="summary-roaming">0</strong></span>
+              <span>👺 โกบลิน: <strong id="summary-goblins">0</strong></span>
+            </div>
+          </div>
+
+          <div class="summary-section-box">
+            <div class="summary-section-title">🎁 รางวัลและไอเทมที่ได้รับ</div>
+            <div class="summary-loot-chips" id="summary-loot-chips"></div>
+          </div>
+
+          <div class="summary-section-box" id="summary-splits-box" style="display: none;">
+            <div class="summary-section-title">⏱️ สถิติเพซรายกิโลเมตร (KM Splits)</div>
+            <div class="summary-splits-list" id="summary-splits-list"></div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-modal-action btn-equip" id="btn-summary-gpx" type="button" style="display: none;">🗺️ ส่งออก GPX</button>
+          <button class="btn-modal-action btn-cancel" id="btn-summary-close" type="button">✅ ปิดหน้าต่าง</button>
         </div>
       </div>
     </div>

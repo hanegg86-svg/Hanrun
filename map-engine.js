@@ -151,6 +151,12 @@
       return { lat: playerLat, lon: playerLon, hasRealGpsFix };
     },
 
+    getActiveEncounter() {
+      const gs = App.core?.getGameState();
+      if (!gs || !activeEncounterId || !Array.isArray(gs.roamingMonsters)) return null;
+      return gs.roamingMonsters.find(m => m.uid === activeEncounterId) || null;
+    },
+
     ensureMonstersSpawned() {
       const gs = App.core?.getGameState();
       if (!gs) return;
@@ -225,7 +231,7 @@
             gs.roamingMonsters = gs.roamingMonsters.filter(item => item.uid !== m.uid);
             activeEncounterId = null;
             App.core.showToast('💨 Void Stalker วาร์ปหนีหายไปในมิติมืด!');
-            App.core.speakVoice('นักล่าเงาต่างมิติวาร์ปหนีไปแล้ว');
+            App.core.speakVoice('นักล่าเงาต่างมิติวาร์ปหนีไปแล้ว', false, 'combat');
             this.ensureMonstersSpawned();
             this.renderMapAndRadar();
             App.core.saveGame();
@@ -273,13 +279,14 @@
         nearest.engaged = true;
         lockedMonster = nearest;
 
+        App.core.triggerHaptic?.('engage');
         if (nearest.gimmick === 'mimic') {
           nearest.mapIcon = '👹';
           App.core.showToast(`📦 กับดัก! หีบสมบัติกลายร่างเป็น ${nearest.name} (LV.${nearest.level}) ไล่ล่าคุณแล้ว!`);
-          App.core.speakVoice(`ระวังกับดัก หีบสมบัติกลายร่างเป็นปีศาจจำแลง เลเวล ${nearest.level} เข้าปะทะแล้ว`, true);
+          App.core.speakVoice(`ระวังกับดัก หีบสมบัติกลายร่างเป็นปีศาจจำแลง เลเวล ${nearest.level} เข้าปะทะแล้ว`, true, 'combat');
         } else {
           App.core.showToast(`⚔️ ปะทะ ${nearest.name} (LV.${nearest.level}) ในรัศมี 80 เมตร! ศัตรูจะสู้ต่อเนื่องจนกว่าจะจบศึก`);
-          App.core.speakVoice(`พบอสูรพิเศษ ${nearest.thName} เลเวล ${nearest.level} ศัตรูเข้าโจมตีแล้ว`, true);
+          App.core.speakVoice(`พบอสูรพิเศษ ${nearest.thName} เลเวล ${nearest.level} ศัตรูเข้าโจมตีแล้ว`, true, 'combat');
         }
         App.core.saveGame();
       }
@@ -307,7 +314,7 @@
           if (nearestDistKm <= RADAR_WARN_RADIUS_KM && lastRadarWarnId !== nearest.uid) {
             lastRadarWarnId = nearest.uid;
             App.core.showToast(`📡 เรดาร์ตรวจพบ ${nearest.name} ห่างออกไป ${distMeters} เมตร!`);
-            App.core.speakVoice(`ตรวจพบอสูรพิเศษในระยะ ${distMeters} เมตร`);
+            App.core.speakVoice(`ตรวจพบอสูรพิเศษในระยะ ${distMeters} เมตร`, false, 'combat');
           }
           if (badgeMapEl) badgeMapEl.style.display = nearestDistKm <= RADAR_WARN_RADIUS_KM ? 'flex' : 'none';
         }
@@ -345,7 +352,10 @@
         }
       } else if (m.gimmick === 'leech') {
         if (rollingPace === null || rollingPace > 8.0) {
-          gs.ultimateCharge = Math.max(0, (gs.ultimateCharge || 0) - 2);
+          const hasAncientsPledge = App.core.hasActiveRuneword ? App.core.hasActiveRuneword('ancients_pledge') : false;
+          if (!hasAncientsPledge) {
+            gs.ultimateCharge = Math.max(0, (gs.ultimateCharge || 0) - 2);
+          }
           mult *= 0.6;
         }
       } else if (m.gimmick === 'banshee') {
@@ -426,6 +436,8 @@
       let expGain = monster.rewardExp;
       let goldGain = monster.rewardGold;
       let extraMsg = '';
+      const lootRunes = [];
+      let lootChests = 0;
 
       // Drop Elemental Spell Tome from defeated Roaming Monster!
       const tomeElemKey = monster.dropTomeElement || 'dark';
@@ -442,11 +454,13 @@
         extraMsg += ' +25% เกจไม้ตาย';
       } else if (monster.gimmick === 'scarab') {
         const rune = App.core.rollRandomRuneDrop(false);
+        lootRunes.push(rune.name);
         extraMsg += ` +🪨 ${rune.name} Rune`;
       } else if (monster.gimmick === 'leech') {
         goldGain = Math.floor(goldGain * 2.5);
       } else if (monster.gimmick === 'mimic') {
         gs.chestsAvailable = (gs.chestsAvailable || 0) + 1;
+        lootChests += 1;
         extraMsg += ' +📦 1 หีบสมบัติ';
       } else if (monster.gimmick === 'berserker') {
         if (Math.random() < 0.25) {
@@ -457,24 +471,37 @@
         const rareRunes = ['shael', 'dol', 'hel', 'io', 'lum'];
         const chosen = rareRunes[Math.floor(Math.random() * rareRunes.length)];
         gs.runeStash[chosen] = (gs.runeStash[chosen] || 0) + 1;
+        lootRunes.push(App.RUNE_DATABASE[chosen].name);
         extraMsg += ` +🪨 ${App.RUNE_DATABASE[chosen].name} Rune`;
       } else if (monster.gimmick === 'golem') {
         const rune = App.core.rollRandomRuneDrop(true);
+        lootRunes.push(rune.name);
         if (App.core.triggerOverdriveBuff) {
           App.core.triggerOverdriveBuff(60);
         }
         extraMsg += ` +🔥 Overdrive 60วิ & 🪨 ${rune.name} Rune`;
       } else if (monster.gimmick === 'archdemon') {
         const rune = App.core.rollRandomRuneDrop(true);
+        lootRunes.push(rune.name);
         gs.chestsAvailable = (gs.chestsAvailable || 0) + 1;
+        lootChests += 1;
         extraMsg += ` +📦 หีบสมบัติ & 🪨 ${rune.name} Rune`;
       }
 
       gs.gold += goldGain;
       App.core.addExp(expGain);
+      App.core.triggerHaptic?.('defeat');
+      App.core.recordSessionLoot?.({
+        roamingKills: 1,
+        exp: expGain,
+        gold: goldGain,
+        chests: lootChests,
+        runes: lootRunes,
+        tomes: [{ element: tomeElemKey, qty: tomeQty }]
+      });
 
       App.core.showToast(`⚔️ สยบ ${monster.name} (LV.${monster.level})! +${expGain.toLocaleString()} EXP, +${goldGain.toLocaleString()} 🪙${extraMsg}`);
-      App.core.speakVoice(`กำจัด ${monster.thName} สำเร็จ ได้รับคัมภีร์เวทมนตร์`, true);
+      App.core.speakVoice(`กำจัด ${monster.thName} สำเร็จ ได้รับคัมภีร์เวทมนตร์`, true, 'combat');
 
       this.ensureMonstersSpawned();
       this.evaluateProximity();
@@ -661,9 +688,20 @@
     },
 
     renderOfflineRadar(gs, canvas) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = canvas.clientWidth || 360;
+      const cssH = canvas.clientHeight || 270;
+      const targetW = Math.round(cssW * dpr);
+      const targetH = Math.round(cssH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+
       const ctx = canvas.getContext('2d');
-      const w = canvas.width;
-      const h = canvas.height;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const w = cssW;
+      const h = cssH;
       const cx = w / 2;
       const cy = h / 2;
       const maxR = Math.min(cx, cy) - 18;

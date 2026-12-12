@@ -83,9 +83,9 @@
       avatar: '🗿',
       maxHpKm: 18.00,
       element: 'earth',
-      weakElement: 'earth',
+      weakElement: 'ice',
       resistElement: 'lightning',
-      desc: 'ไททันศิลาแห่งความว่างเปล่า เกราะหนาลดดาเมจ 45% ทลายด้วยคริติคอล, Shadow Slash หรือเวทพสุธา!',
+      desc: 'ไททันศิลาแห่งความว่างเปล่า เกราะหนาลดดาเมจ 45% ทลายด้วยคริติคอล, Shadow Slash หรือเวทน้ำแข็ง!',
       rewardExp: 38000,
       rewardGold: 4800,
       gimmick: 'carapace'
