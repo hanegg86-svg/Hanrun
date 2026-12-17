@@ -2,1003 +2,2097 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#09090b">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>ShadowStrider: Dark Run RPG</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sales & Cross-sell Analytics Dashboard</title>
+
+  <!-- PWA & App Icons -->
   <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icon.png">
   <link rel="apple-touch-icon" href="icon.png">
+  <meta name="theme-color" content="#4f46e5">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- PapaParse -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <!-- SheetJS (xlsx) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <!-- PptxGenJS (PowerPoint Export) -->
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+
+  <!-- Leaflet.js (Interactive Project Location Map) -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700;900&family=Noto+Serif+Thai:wght@500;600;700;800&family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="style-rpg.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="style.css?v=27">
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
-<body class="theme-diablo">
-  <!-- Diablo Ambient Ember & Arcane Mote Background -->
-  <canvas id="diablo-ember-canvas" aria-hidden="true"></canvas>
-  <div id="screen-flash-overlay" aria-hidden="true"></div>
-  <div id="vfx-layer" aria-hidden="true"></div>
-  <div class="app-container">
-    <!-- Top Bar: Persistent Hero Header Across All Tabs -->
-    <header class="top-nav">
-      <div class="player-badge">
-        <div class="avatar-frame">
-          <span class="avatar-icon">⚔️</span>
+<body class="bg-[#f6f8fb] text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Clean Sticky Top Navigation & Filter Bar -->
+  <header class="bg-white/95 backdrop-blur-md border-b border-slate-200/80 md:sticky md:top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <!-- Top Row: Brand & Consolidated Action Menus -->
+      <div class="py-2.5 md:py-0 md:h-16 flex flex-wrap items-center justify-between gap-2.5">
+        <!-- Brand -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
+            <img src="icon.png" alt="App Icon" class="w-full h-full object-cover" onerror="this.style.display='none'; this.parentElement.innerHTML='📊';">
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base md:text-lg font-bold text-slate-900 tracking-tight truncate">
+              Sales &amp; Cross-sell Analytics
+            </h1>
+            <p class="hidden sm:block text-[11px] text-slate-400 truncate">
+              Ropp vs Actual • Dealer • Forecast Matrix • Site Visit AI
+            </p>
+          </div>
         </div>
-        <div class="player-info">
-          <div class="name-row">
-            <span class="player-name-txt" id="player-name">Abyss Stalker</span>
-            <button class="btn-char-icon" id="btn-char-manage" type="button" title="จัดการตัวละคร">⚙️</button>
-            <span class="badge-level" id="player-level">LV. 1</span>
+
+        <!-- Mobile Menu Toggle -->
+        <button id="toggleMobileHeaderToolsBtn" type="button" onclick="toggleMobileHeaderTools()"
+                class="md:hidden inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors shrink-0">
+          <span>⚙️</span> <span>เมนู</span>
+        </button>
+
+        <!-- Desktop / Expandable Consolidated Action Menus -->
+        <div id="headerToolsContainer" class="hidden md:flex flex-wrap items-center gap-2 w-full md:w-auto pt-2 md:pt-0 border-t border-slate-100 md:border-none">
+          <!-- 1. Upload Data Dropdown -->
+          <div class="relative">
+            <button type="button" onclick="toggleHeaderMenu('headerUploadMenu', event)"
+                    class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-sm transition-all">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+              <span>อัปโหลดไฟล์</span>
+              <svg class="w-3.5 h-3.5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="headerUploadMenu" class="header-dropdown-menu dropdown-panel hidden absolute left-0 md:left-auto md:right-0 mt-2 w-64 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 p-2 space-y-1">
+              <div class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">นำเข้าข้อมูล CSV</div>
+              <label for="salesFileInput" class="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 cursor-pointer text-xs font-medium transition-colors">
+                <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center text-sm shrink-0">📊</span>
+                <div>
+                  <div class="font-semibold">ไฟล์ยอดขายหลัก (CSV)</div>
+                  <div class="text-[10px] text-slate-400">ReviseOppReport</div>
+                </div>
+              </label>
+              <label for="dealerFileInput" class="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 cursor-pointer text-xs font-medium transition-colors">
+                <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center text-sm shrink-0">🏬</span>
+                <div>
+                  <div class="font-semibold">ไฟล์ผู้แทนจำหน่าย (Dealer)</div>
+                  <div class="text-[10px] text-slate-400">Actual_RUNIT &amp; NetAmount</div>
+                </div>
+              </label>
+              <label for="priceFileInput" class="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-amber-50 text-slate-700 hover:text-amber-700 cursor-pointer text-xs font-medium transition-colors">
+                <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center text-sm shrink-0">🏷️</span>
+                <div>
+                  <div class="font-semibold">ตารางราคาต่อหน่วย (CSV)</div>
+                  <div class="text-[10px] text-slate-400">ใช้คำนวณมูลค่า (บาท)</div>
+                </div>
+              </label>
+            </div>
+            <input type="file" id="salesFileInput" accept=".csv" class="hidden" />
+            <input type="file" id="dealerFileInput" accept=".csv" class="hidden" />
+            <input type="file" id="priceFileInput" accept=".csv" class="hidden" />
           </div>
-          <div class="player-title" id="player-title">Shadow Initiate</div>
-          <div class="exp-bar-container">
-            <div class="exp-bar-fill" id="exp-bar-fill" style="width: 0%;"></div>
+
+          <!-- 2. Export & AI Dropdown -->
+          <div class="relative">
+            <button type="button" onclick="toggleHeaderMenu('headerExportAiMenu', event)"
+                    class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold px-3.5 py-2 rounded-xl shadow-xs transition-all">
+              <span>✨</span>
+              <span>ส่งออก &amp; AI</span>
+              <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="headerExportAiMenu" class="header-dropdown-menu dropdown-panel hidden absolute right-0 mt-2 w-68 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 p-2 space-y-1">
+              <div class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">เครื่องมืออัจฉริยะและรายงาน</div>
+              <button id="openSiteVisitModalBtn" type="button"
+                      class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-sky-50 text-slate-700 hover:text-sky-800 text-left text-xs font-medium transition-colors">
+                <span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-600 flex items-center justify-center text-sm shrink-0">🤖</span>
+                <div>
+                  <div class="font-semibold">สแกนวิเคราะห์หน้างานด้วย AI</div>
+                  <div class="text-[10px] text-slate-400">ดึงข้อความจากภาพถ่าย/เอกสาร</div>
+                </div>
+              </button>
+              <button id="openHtmlSlideModalBtn" type="button" onclick="if(typeof openHtmlSlideExportModal==='function'){openHtmlSlideExportModal();}else{alert('ไม่สามารถโหลดไฟล์ html-slide-export.js ได้');}"
+                      class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-teal-50 text-slate-700 hover:text-teal-800 text-left text-xs font-medium transition-colors">
+                <span class="w-7 h-7 rounded-lg bg-teal-100 text-teal-600 flex items-center justify-center text-sm shrink-0">🌐</span>
+                <div>
+                  <div class="font-semibold">Export Interactive HTML Slides (.html)</div>
+                  <div class="text-[10px] text-slate-400">สไลด์โต้ตอบได้ กราฟ/ตาราง/ซูมภาพ</div>
+                </div>
+              </button>
+              <button id="openPptxModalBtn" type="button" onclick="if(typeof openPptxExportModal==='function'){openPptxExportModal();}else{alert('ไม่สามารถโหลดไฟล์ pptx-export.js ได้ (โปรดตรวจสอบชื่อไฟล์ตัวพิมพ์เล็กทั้งหมดและรีเฟรชหน้าเว็บ)');}"
+                      class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-orange-50 text-slate-700 hover:text-orange-800 text-left text-xs font-medium transition-colors">
+                <span class="w-7 h-7 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center text-sm shrink-0">📽️</span>
+                <div>
+                  <div class="font-semibold">Export PowerPoint (.pptx)</div>
+                  <div class="text-[10px] text-slate-400">สไลด์ KPI, กราฟ &amp; Site Report</div>
+                </div>
+              </button>
+            </div>
           </div>
-          <div class="exp-text">
-            <span id="exp-current">0</span> / <span id="exp-next">1000</span> EXP
+
+          <!-- 3. Settings & Data Management Dropdown -->
+          <div class="relative">
+            <button type="button" onclick="toggleHeaderMenu('headerSettingsMenu', event)"
+                    class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold px-3 py-2 rounded-xl shadow-xs transition-all"
+                    title="ตั้งค่าและจัดการข้อมูล">
+              <span>⚙️</span>
+              <span class="hidden lg:inline">จัดการข้อมูล</span>
+              <span id="activeMergeCountBadge" class="hidden bg-teal-600 text-white text-[10px] px-1.5 py-0.2 rounded-full font-bold">0</span>
+            </button>
+            <div id="headerSettingsMenu" class="header-dropdown-menu dropdown-panel hidden absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 p-2 space-y-1">
+              <div class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">การตั้งค่า &amp; สำรองข้อมูล</div>
+              <button id="openMergeProjectsModalBtn" type="button" onclick="openMergeProjectsModal()"
+                      class="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-teal-50 text-slate-700 hover:text-teal-800 text-left text-xs font-medium transition-colors">
+                <span class="flex items-center gap-2.5">
+                  <span class="w-7 h-7 rounded-lg bg-teal-100 text-teal-700 flex items-center justify-center text-sm shrink-0">🔗</span>
+                  <span class="font-semibold">รวมข้อมูลโครงการ</span>
+                </span>
+              </button>
+              <button id="openGeminiModalBtn" type="button"
+                      class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-purple-50 text-slate-700 hover:text-purple-800 text-left text-xs font-medium transition-colors">
+                <span class="w-7 h-7 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center text-sm shrink-0">🔑</span>
+                <span id="apiKeyBtnLabel" class="font-semibold">ตั้งค่า Gemini Key</span>
+              </button>
+              <div class="border-t border-slate-100 my-1"></div>
+              <button id="openBackupModalBtn" type="button" onclick="openBackupJsonModal()"
+                      class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 text-slate-700 text-left text-xs font-medium transition-colors">
+                <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center text-sm shrink-0">💾</span>
+                <span class="font-semibold">Backup JSON</span>
+              </button>
+              <label for="restoreJsonFileInput"
+                     class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 text-slate-700 cursor-pointer text-xs font-medium transition-colors">
+                <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center text-sm shrink-0">📥</span>
+                <span class="font-semibold">Restore JSON</span>
+              </label>
+              <input type="file" id="restoreJsonFileInput" accept=".json,application/json" class="hidden" />
+            </div>
           </div>
         </div>
       </div>
-      <div class="nav-right-cluster">
-        <div class="streak-badge" id="streak-badge" title="วันล่าต่อเนื่อง">
-          <span class="streak-icon">🔥</span>
-          <span id="streak-val">1</span> วัน
+
+      <!-- Second Row: Unified Master Filter Bar -->
+      <div class="py-2.5 border-t border-slate-100 flex flex-wrap items-center gap-2 text-xs">
+        <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200/80 px-2.5 py-1.5 rounded-xl flex-1 sm:flex-initial min-w-[200px]">
+          <span class="text-slate-400 font-medium shrink-0">โครงการ:</span>
+          <select id="masterProjectSelect" class="bg-transparent text-slate-800 font-semibold focus:outline-none cursor-pointer w-full sm:max-w-[220px] truncate">
+            <option value="all">เลือกโครงการทั้งหมด</option>
+          </select>
         </div>
-        <div class="gold-counter">
-          <span class="gold-icon">🪙</span>
-          <span id="gold-value">0</span>
+
+        <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200/80 px-2.5 py-1.5 rounded-xl">
+          <span class="text-slate-400 font-medium shrink-0">หน่วย:</span>
+          <select id="unitDisplayModeSelect" class="bg-transparent text-indigo-700 font-semibold focus:outline-none cursor-pointer">
+            <option value="baht">มูลค่า (บาท)</option>
+            <option value="unit">ปริมาณ (หน่วยสินค้า)</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200/80 px-2.5 py-1.5 rounded-xl flex-1 sm:flex-initial min-w-[240px]">
+          <span class="text-slate-400 font-medium shrink-0">ช่วงเวลา:</span>
+          <select id="masterStartMonthSelect" class="bg-transparent text-slate-800 font-semibold focus:outline-none cursor-pointer flex-1 sm:w-auto min-w-0">
+            <option value="0">เริ่มต้น</option>
+          </select>
+          <span class="text-slate-400">–</span>
+          <select id="masterEndMonthSelect" class="bg-transparent text-slate-800 font-semibold focus:outline-none cursor-pointer flex-1 sm:w-auto min-w-0">
+            <option value="0">สิ้นสุด</option>
+          </select>
+          <button type="button" onclick="resetMasterMonthRange()" title="รีเซ็ตช่วงเวลาทั้งหมด"
+                  class="ml-1 px-2 py-0.5 bg-white hover:bg-indigo-50 text-indigo-600 border border-slate-200 rounded-md text-[10px] font-semibold shrink-0 transition-colors">
+            ทั้งหมด
+          </button>
         </div>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <!-- TAB 1: RUN / HUNT SCREEN -->
-    <main class="tab-page active" id="tab-hunt">
-      <!-- Boss Encounter Card with Elemental Affinities -->
-      <section class="boss-card" id="boss-card">
-        <div class="boss-header">
-          <span class="boss-tag">⚠️ ดันเจี้ยนบอส</span>
-          <span class="boss-tier" id="boss-tier">TIER I</span>
-        </div>
-        <div class="boss-body">
-          <div class="boss-visual">
-            <div class="boss-avatar" id="boss-avatar">👹</div>
-          </div>
-          <div class="boss-details">
-            <h3 class="boss-name" id="boss-name">Gargoyle of the Crypt</h3>
-            <!-- Boss Elemental Affinity Tags -->
-            <div class="boss-element-row" id="boss-element-row">
-              <span class="elem-badge elem-earth" id="boss-elem-main">🌍 ธาตุดิน</span>
-              <span class="elem-weak-tag" id="boss-elem-weak">แพ้ทาง: ⚡ สายฟ้า</span>
-              <span class="elem-res-tag" id="boss-elem-res">ต้านทาน: 🌍 ดิน</span>
-            </div>
-            <p class="boss-desc" id="boss-desc">อสูรศิลาทมิฬที่ตื่นขึ้น จงวิ่งพิชิตระยะทางเพื่อทำลายผนึกหิน!</p>
-            <div class="boss-hp-container">
-              <div class="boss-hp-bar" id="boss-hp-bar" style="width: 100%;"></div>
-            </div>
-            <div class="boss-hp-text">
-              พลังชีวิตบอส: <span id="boss-hp-remain">2.00</span> / <span id="boss-hp-max">2.00</span> กม.
-            </div>
-          </div>
-        </div>
-        <div class="boss-gimmick-banner" id="boss-gimmick-banner" style="display: none;">
-          <span class="gimmick-tag" id="boss-gimmick-tag">🔥 กลไกบอส</span>
-          <span class="gimmick-desc" id="boss-gimmick-text">รายละเอียดลูกเล่น</span>
-        </div>
-      </section>
-
-      <!-- Roaming Field Monster Encounter Card (80m Proximity Combat & Persistent Pursuit) -->
-      <section class="encounter-card" id="encounter-card" style="display: none;">
-        <div class="encounter-header">
-          <span class="encounter-tag" id="encounter-tag">⚔️ ปะทะมอนสเตอร์ในรัศมี 80 เมตร!</span>
-          <span class="encounter-lvl-badge" id="encounter-lvl">LV. 1</span>
-        </div>
-        <div class="encounter-body">
-          <div class="encounter-avatar" id="encounter-avatar">👻</div>
-          <div class="encounter-details">
-            <div class="encounter-name-row">
-              <h4 class="encounter-name" id="encounter-name">Shadow Wisp</h4>
-              <span class="encounter-dist-tag" id="encounter-dist">ห่าง 15 ม.</span>
-            </div>
-            <div class="encounter-elem-row" id="encounter-elem-row">
-              <span class="elem-weak-tag" id="encounter-elem-weak">แพ้ทาง: ✨ แสง</span>
-              <span class="elem-drop-tag" id="encounter-tome-drop">📕 คัมภีร์แสง</span>
-            </div>
-            <p class="encounter-gimmick" id="encounter-gimmick">กลไกพิเศษ</p>
-            <div class="encounter-hp-track">
-              <div class="encounter-hp-fill" id="encounter-hp-fill" style="width: 100%;"></div>
-            </div>
-            <div class="encounter-hp-row">
-              <span id="encounter-timer-text" class="encounter-timer-txt"></span>
-              <span class="encounter-hp-txt">HP: <strong id="encounter-hp-remain">0.05</strong> / <span id="encounter-hp-max">0.05</span> กม.</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Mystery Chest Loot Drop Notification Card -->
-      <section class="chest-card" id="chest-card" style="display: none;">
-        <div class="chest-content">
-          <div class="chest-icon-anim">📦</div>
-          <div class="chest-details">
-            <h4 class="chest-title">พบหีบสมบัติดันเจี้ยน! (<span id="chest-count">0</span> หีบ)</h4>
-            <p class="chest-desc">ลุ้นรับอุปกรณ์สวมใส่หายาก, หินรูนโบราณ, เหรียญทอง หรือ EXP</p>
-          </div>
-          <button class="btn-open-chest" id="btn-open-chest" type="button">เปิดหีบ</button>
-        </div>
-      </section>
-
-      <!-- Run Tracker HUD -->
-      <section class="run-hud" id="run-hud">
-        <!-- Event Banners -->
-        <div class="goblin-banner" id="goblin-banner" style="display: none;">
-          <div class="goblin-header-row">
-            <span class="goblin-tag">👺 โกบลินเงาหลบหนี!</span>
-            <span class="goblin-timer" id="goblin-timer">45s</span>
-          </div>
-          <div class="goblin-req-text">
-            เร่งสปรินต์ให้แตะเพซ: <strong id="goblin-target-pace">--'--"</strong> (เร็วขึ้น 0.5 เพซ)
-          </div>
-          <div class="goblin-progress-track">
-            <div class="goblin-progress-fill" id="goblin-progress-fill" style="width: 0%;"></div>
-          </div>
-          <div class="goblin-hint-text" id="goblin-status-hint">รักษาเพซเป้าหมายเพื่อจับกุม!</div>
-        </div>
-
-        <div class="frenzy-banner" id="frenzy-banner" style="display: none;">
-          ⚡ BERSERK FRENZY: ชีพจร Zone 3 ล็อกเป้า! คริติคอล 100% ดาเมจ x1.5 ⚡
-        </div>
-
-        <div class="overdrive-banner" id="overdrive-banner" style="display: none;">
-          🔥 OVERDRIVE SURGE: โบนัสทองคำ x2 & ดูดซับ EXP เร่งด่วน (<span id="overdrive-time-left">45</span>s) 🔥
-        </div>
-
-        <div class="freeze-banner" id="freeze-banner" style="display: none;">
-          ❄️ GLACIAL FREEZE: บอสถูกแช่แข็ง! หยุดการฟื้นฟูเลือด (<span id="freeze-time-left">30</span>s) ❄️
-        </div>
-
-        <!-- System Controls Bar -->
-        <div class="hud-status-row">
-          <span class="gps-badge" id="gps-status">GPS: พร้อมใช้งาน</span>
-          <div class="hud-status-actions">
-            <button class="voice-toggle-btn" id="voice-toggle-btn" type="button" title="เปิด/ปิดเสียงบรรยาย">🔊 เปิด</button>
-            <button class="voice-settings-btn" id="btn-audio-coach-settings" type="button" title="ตั้งค่าเสียงโค้ช">🎚️</button>
-            <button class="pocket-btn" id="pocket-btn" type="button" title="พักหน้าจอ/ป้องกันสัมผัส">🔒 พักจอ</button>
-            <button class="sim-toggle-btn" id="sim-toggle-btn" type="button">จำลอง: ปิด</button>
-          </div>
-        </div>
-
-        <!-- Heart Rate & BLE Panel -->
-        <div class="hr-panel">
-          <div class="hr-display" id="hr-display">
-            <span class="hr-icon">❤️</span>
-            <span class="hr-bpm" id="hr-bpm">--</span>
-            <span class="hr-unit">BPM</span>
-            <span class="hr-zone-badge" id="hr-zone-badge">โซน: ยังไม่เชื่อมต่อ</span>
-          </div>
-          <button class="btn-ble-connect" id="btn-ble-connect" type="button">🔗 เชื่อมต่อสายคาดอก BLE</button>
-        </div>
-
-        <!-- HERO DUO METRICS: DISTANCE & PACE -->
-        <div class="hud-hero-duo">
-          <div class="hero-metric-card metric-distance">
-            <span class="hero-metric-label">ระยะทาง</span>
-            <div class="hero-metric-val" id="distance-val">0.00</div>
-            <span class="hero-metric-unit">กิโลเมตร (KM)</span>
-          </div>
-          <div class="hero-metric-card metric-pace">
-            <div class="hero-metric-label-row">
-              <span class="hero-metric-label">เพซเฉลี่ย</span>
-              <span class="flow-badge" id="flow-badge" style="display: none;">🌊 FLOW</span>
-            </div>
-            <div class="hero-metric-val" id="pace-val">--'--"</div>
-            <span class="hero-metric-unit">นาที/กม. (PACE)</span>
-          </div>
-        </div>
-
-        <!-- Secondary Metrics Row (Time, Calories, Nearest Radar) -->
-        <div class="hud-sub-metrics">
-          <div class="sub-metric-box">
-            <span class="sub-label">เวลาที่ใช้</span>
-            <span class="sub-val" id="time-val">00:00:00</span>
-          </div>
-          <div class="sub-metric-box">
-            <span class="sub-label">แคลอรี</span>
-            <span class="sub-val" id="cal-val">0 kcal</span>
-          </div>
-          <div class="sub-metric-box" id="hud-radar-box" style="cursor: pointer;" title="แตะเพื่อเปิดแผนที่">
-            <span class="sub-label">อสูรใกล้สุด</span>
-            <span class="sub-val" id="nearest-monster-val" style="color: #c084fc;">-- ม.</span>
-          </div>
-        </div>
-
-        <!-- MANA & 6 ELEMENTAL MAGIC SPELLS PANEL -->
-        <div class="magic-container">
-          <div class="magic-header">
-            <div class="mana-title-group">
-              <span class="mana-label">💧 MANA (MP)</span>
-              <span class="mana-val" id="mana-val-text">100 / 100</span>
-            </div>
-            <button class="btn-automagic-toggle" id="btn-automagic-toggle" type="button" title="ร่ายเวทชนะทางธาตุอัตโนมัติ (15/30/60 วิ)">
-              <span class="automagic-dot"></span>
-              <span id="automagic-status-text">🎯 ออโต้แพ้ทาง: ปิด</span>
-            </button>
-          </div>
-          <div class="mana-bar-track">
-            <div class="mana-bar-fill" id="mana-bar-fill" style="width: 100%;"></div>
-          </div>
-          <div class="magic-spells-grid" id="magic-spells-grid">
-            <!-- Populated dynamically by MagicEngine -->
-          </div>
-        </div>
-
-        <!-- Ultimate Skill & Auto-Cast Section -->
-        <div class="ultimate-container">
-          <div class="ultimate-header">
-            <div class="ult-title-group">
-              <span class="ult-label">⚡ SHADOW SLASH</span>
-              <span class="ult-pct" id="ult-pct-val">0% (สต็อก: 0/3)</span>
-            </div>
-            <button class="btn-autocast-toggle" id="btn-autocast-toggle" type="button" title="สลับโหมดร่ายอัตโนมัติ">
-              <span class="autocast-status-dot"></span>
-              <span class="autocast-text" id="autocast-status-text">ออโต้: ปิด</span>
-            </button>
-          </div>
-          <div class="ultimate-bar-track">
-            <div class="ultimate-bar-fill" id="ult-bar-fill" style="width: 0%;"></div>
-            <div class="ult-notch notch-100"></div>
-            <div class="ult-notch notch-200"></div>
-          </div>
-
-          <button class="btn-quick-cast-ult" id="btn-quick-cast-ult" type="button" disabled>
-            <span class="quick-ult-icon">🗡️</span>
-            <div class="quick-ult-info">
-              <span class="quick-ult-title">ร่าย SHADOW SLASH</span>
-              <span class="quick-ult-sub" id="quick-ult-sub">สะสมเกจแตะ 100% เพื่อปลดปล่อย</span>
-            </div>
-          </button>
-
-          <div class="ultimate-actions-row">
-            <button class="btn-cast-ult" id="btn-cast-ult-1" type="button" disabled title="ใช้เกจ 100%: ดาเมจ 0.40 กม. / Overdrive 30 วิ">
-              🗡️ Lv.1 (100%)
-            </button>
-            <button class="btn-cast-ult" id="btn-cast-ult-2" type="button" disabled title="ใช้เกจ 200%: ดาเมจ 1.00 กม. / Overdrive 60 วิ">
-              ⚡ Lv.2 (200%)
-            </button>
-            <button class="btn-cast-ult" id="btn-cast-ult-3" type="button" disabled title="ใช้เกจ 300%: ดาเมจ 2.20 กม. / Overdrive 90 วิ">
-              💥 Lv.3 (300%)
-            </button>
-          </div>
-        </div>
-
-        <!-- Big Runner Action Controls -->
-        <div class="hud-controls">
-          <button class="btn-primary-action" id="btn-toggle-run" type="button">
-            <span class="btn-icon">⚡</span>
-            <span class="btn-text" id="btn-run-text">เริ่มออกล่า</span>
-          </button>
-          <button class="btn-secondary-action" id="btn-finish-run" type="button" disabled>
-            <span class="btn-text">🏁 สรุปผลการวิ่ง</span>
-          </button>
-        </div>
-
-        <!-- Simulation Tools -->
-        <div class="sim-controls" id="sim-controls" style="display: none;">
-          <span class="sim-hint">จำลองการวิ่ง & มอนสเตอร์:</span>
-          <button class="btn-sim-add" type="button" onclick="window.shadowStrider.simulateStep(0.2)">+200 ม.</button>
-          <button class="btn-sim-add" type="button" onclick="window.shadowStrider.simulateStep(0.5)">+500 ม.</button>
-          <button class="btn-sim-add" type="button" onclick="window.shadowStrider.simulateStep(1.0)">+1.0 กม.</button>
-          <button class="btn-sim-add btn-sim-goblin" type="button" onclick="window.shadowStrider.triggerGoblin()">👺 สปอว์นโกบลิน</button>
-          <button class="btn-sim-add btn-sim-monster" type="button" onclick="window.shadowStrider.simulateApproachNearest()">🎯 ประชิดอสูร (80ม.)</button>
-        </div>
-      </section>
-    </main>
-
-    <!-- TAB 2: DARK FANTASY MAP & PROXIMITY RADAR -->
-    <section class="tab-page" id="tab-map" style="display: none;">
-      <section class="map-section">
-        <div class="section-title-row">
-          <div>
-            <h2 class="section-title">🗺️ แผนที่ล่าอสูรอเวจี (รัศมี 500 ม.)</h2>
-            <div class="map-subtitle">เข้าใกล้ในรัศมี <strong>80 เมตร</strong> เพื่อปะทะ และปราบเพื่อชิง <strong>คัมภีร์เวทมนตร์ธาตุ</strong></div>
-          </div>
-          <div class="map-actions-cluster">
-            <button class="btn-map-ctrl" id="btn-center-map" type="button" title="กึ่งกลางตำแหน่งฉัน">🎯 ฉัน</button>
-            <button class="btn-map-ctrl" id="btn-toggle-radar-mode" type="button" title="สลับแผนที่/เรดาร์">📡 เรดาร์</button>
-          </div>
-        </div>
-
-        <div class="map-viewport-wrapper">
-          <div id="dungeon-map" class="dungeon-map-box"></div>
-          <canvas id="offline-radar-canvas" class="offline-radar-canvas" width="400" height="280" style="display: none;"></canvas>
-          <div class="map-legend-overlay">
-            <span>🔵 ผู้เล่น (รัศมีปะทะ 80ม.)</span>
-            <span>🟣 เขตเกิด 500 ม.</span>
-          </div>
-        </div>
-
-        <div class="roaming-list-header">
-          <span class="roaming-list-title">มอนสเตอร์พิเศษในอาณาเขต (<span id="roaming-count">0</span>/5 ตัว)</span>
-          <span class="roaming-scale-badge" id="roaming-scale-badge">สเกลพลัง: LV.1</span>
-        </div>
-        <div class="roaming-monsters-list" id="roaming-monsters-list"></div>
-      </section>
-    </section>
-
-    <!-- TAB 3: HERO, SPELL TOMES & EQUIPMENT -->
-    <section class="tab-page" id="tab-hero" style="display: none;">
-      <div class="stat-points-bar" id="stat-points-bar" style="display: none;">
-        <span>✨ มีแต้มอัปเกรดคงเหลือ: <strong id="stat-points-val">0</strong> แต้ม</span>
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5 flex-1">
+    <!-- Data Readiness Strip (แถบสถานะไฟล์ 3 ชุด คลิกเพื่ออัปโหลดได้ทันที) -->
+    <div id="dataReadinessStrip" class="hidden flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-2.5 rounded-2xl border border-slate-200/80 shadow-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mr-1">สถานะข้อมูล:</span>
+        <label for="salesFileInput" id="statusPillSales" class="data-status-pill missing cursor-pointer" title="คลิกเพื่ออัปโหลดไฟล์ยอดขายหลัก (Sales CSV)">
+          <span>⬆️</span> <span>Sales CSV: ยังไม่อัปโหลด</span>
+        </label>
+        <label for="dealerFileInput" id="statusPillDealer" class="data-status-pill missing cursor-pointer" title="คลิกเพื่ออัปโหลดไฟล์ Dealer CSV">
+          <span>⬆️</span> <span>Dealer CSV: รออัปโหลด</span>
+        </label>
+        <label for="priceFileInput" id="statusPillPrice" class="data-status-pill missing cursor-pointer" title="คลิกเพื่ออัปโหลดตารางราคาต่อหน่วย (Price CSV)">
+          <span>⬆️</span> <span>Price CSV: ยังไม่ระบุราคา</span>
+        </label>
       </div>
+    </div>
 
-      <!-- Stats Bar (STR, STA+MP, AGI) -->
-      <section class="stats-ribbon">
-        <div class="stat-item">
-          <span class="stat-label">STR (ดาเมจ x<span id="str-mult">1.0</span>)</span>
-          <div class="stat-val-row">
-            <span class="stat-val" id="stat-str">10</span>
-            <button class="btn-stat-add" id="btn-add-str" type="button" title="อัปเกรด STR">+</button>
-          </div>
-        </div>
-        <div class="stat-divider"></div>
-        <div class="stat-item">
-          <span class="stat-label">STA (+<span id="sta-mult">0</span>% / MP <span id="sta-mp-preview">100</span>)</span>
-          <div class="stat-val-row">
-            <span class="stat-val" id="stat-sta">10</span>
-            <button class="btn-stat-add" id="btn-add-sta" type="button" title="อัปเกรด STA (เพิ่ม Max MP +5)">+</button>
-          </div>
-        </div>
-        <div class="stat-divider"></div>
-        <div class="stat-item">
-          <span class="stat-label">AGI (<span id="agi-crit">คริติคอล 7.0%</span>)</span>
-          <div class="stat-val-row">
-            <span class="stat-val" id="stat-agi">10</span>
-            <button class="btn-stat-add" id="btn-add-agi" type="button" title="อัปเกรด AGI">+</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Elemental Spell Tomes Grimoire Section -->
-      <section class="tomes-section">
-        <div class="section-title-row">
-          <h2 class="section-title">📚 คัมภีร์เวทมนตร์ 6 ธาตุ (Spell Tomes)</h2>
-          <span class="tomes-hint" id="tomes-max-mp-badge">Max MP: 100</span>
-        </div>
-        <p class="tomes-desc">ปราบมอนสเตอร์พิเศษบนแผนที่เพื่อรับคัมภีร์ธาตุ และกดอัปเกรดเพิ่มความแรงเวท (+25% ต่อเลเวลแบบทบต้น)</p>
-        <div class="tomes-grid" id="tomes-grid">
-          <!-- Populated dynamically by MagicEngine -->
-        </div>
-      </section>
-
-      <!-- Equipment & Inventory Section -->
-      <section class="equipment-section">
-        <div class="section-title-row">
-          <h2 class="section-title">อุปกรณ์สวมใส่ (Equipment)</h2>
-          <span class="equip-summary" id="equip-summary">โบนัส: ดาเมจ +0%</span>
-        </div>
-
-        <div class="equip-slots-grid">
-          <div class="slot-box" id="slot-weapon" data-slottype="weapon">
-            <span class="slot-label">อาวุธ</span>
-            <div class="slot-item-icon" id="icon-slot-weapon">🗡️</div>
-            <span class="slot-item-name" id="name-slot-weapon">ว่างเปล่า</span>
-            <span class="slot-item-set-tag" id="set-slot-weapon"></span>
-          </div>
-          <div class="slot-box" id="slot-armor" data-slottype="armor">
-            <span class="slot-label">เกราะอก</span>
-            <div class="slot-item-icon" id="icon-slot-armor">🛡️</div>
-            <span class="slot-item-name" id="name-slot-armor">ว่างเปล่า</span>
-            <span class="slot-item-set-tag" id="set-slot-armor"></span>
-          </div>
-          <div class="slot-box" id="slot-boots" data-slottype="boots">
-            <span class="slot-label">รองเท้าเงา</span>
-            <div class="slot-item-icon" id="icon-slot-boots">🥾</div>
-            <span class="slot-item-name" id="name-slot-boots">ว่างเปล่า</span>
-            <span class="slot-item-set-tag" id="set-slot-boots"></span>
-          </div>
-          <div class="slot-box" id="slot-relic" data-slottype="relic">
-            <span class="slot-label">เครื่องราง</span>
-            <div class="slot-item-icon" id="icon-slot-relic">🧿</div>
-            <span class="slot-item-name" id="name-slot-relic">ว่างเปล่า</span>
-            <span class="slot-item-set-tag" id="set-slot-relic"></span>
-          </div>
-          <div class="slot-box" id="slot-ring" data-slottype="ring">
-            <span class="slot-label">แหวนเงา</span>
-            <div class="slot-item-icon" id="icon-slot-ring">💍</div>
-            <span class="slot-item-name" id="name-slot-ring">ว่างเปล่า</span>
-            <span class="slot-item-set-tag" id="set-slot-ring"></span>
-          </div>
-          <div class="slot-box" id="slot-bracelet" data-slottype="bracelet">
-            <span class="slot-label">กำไลข้อมือ</span>
-            <div class="slot-item-icon" id="icon-slot-bracelet">📿</div>
-            <span class="slot-item-name" id="name-slot-bracelet">ว่างเปล่า</span>
-            <span class="slot-item-set-tag" id="set-slot-bracelet"></span>
-          </div>
-        </div>
-
-        <div class="set-bonuses-container" id="set-bonuses-container"></div>
-
-        <div class="inventory-container">
-          <div class="inv-header">
-            <div class="inv-title-group">
-              <span class="inv-title">คลังไอเทม (<span id="inv-count">0</span>/<span id="inv-max">30</span>)</span>
-              <button class="btn-expand-inv" id="btn-expand-inv" type="button" title="ขยายความจุกระเป๋า">🎒 +5 ช่อง</button>
-            </div>
-            <span class="inv-hint">แตะเพื่อดู/สวมใส่/ฝังรูน</span>
-          </div>
-
-          <div class="inv-tabs">
-            <button class="inv-tab-btn active" data-filter="all" type="button">ทั้งหมด</button>
-            <button class="inv-tab-btn" data-filter="weapon" type="button">อาวุธ</button>
-            <button class="inv-tab-btn" data-filter="armor" type="button">เกราะ</button>
-            <button class="inv-tab-btn" data-filter="boots" type="button">รองเท้า</button>
-            <button class="inv-tab-btn" data-filter="relic" type="button">เครื่องราง</button>
-            <button class="inv-tab-btn" data-filter="ring" type="button">แหวน</button>
-            <button class="inv-tab-btn" data-filter="bracelet" type="button">กำไลข้อมือ</button>
-          </div>
-
-          <div class="inventory-grid" id="inventory-grid"></div>
-        </div>
-      </section>
-
-      <!-- Rune Stash Section -->
-      <section class="rune-stash-section">
-        <div class="section-title-row">
-          <h2 class="section-title">คลังหินรูนโบราณ (Rune Stash)</h2>
-          <div style="display: flex; align-items: center; gap: 6px;">
-            <span class="rune-count-summary" id="rune-count-summary">ครอบครอง 0 ก้อน</span>
-            <button class="btn-runeword-codex" id="btn-open-runeword-codex" type="button">📖 คัมภีร์คำรูน (9 เซ็ต)</button>
-          </div>
-        </div>
-        <p class="rune-stash-hint">หินรูนจากการพิชิตบอส มอนสเตอร์พิเศษ และหีบสมบัติ นำมาฝังลงช่องเจาะ (Sockets) เพื่อปลุกพลังคำรูนลับ (Runewords)</p>
-        <div class="rune-grid" id="rune-grid"></div>
-      </section>
-    </section>
-
-    <!-- TAB 4: ARMORY & CODEX -->
-    <section class="tab-page" id="tab-armory" style="display: none;">
-      <section class="shop-section">
-        <div class="section-title-row">
-          <h2 class="section-title">คลังสรรพาวุธเงา (Shadow Armory)</h2>
-          <span class="shop-hint">อัปเกรดพลังด้วยเหรียญทอง (ล้มเหลวเพิ่มโอกาส +10%)</span>
-        </div>
-        <div class="shop-grid">
-          <div class="shop-item">
-            <div class="item-header">
-              <span class="item-icon">🧪</span>
-              <div class="item-info">
-                <span class="item-name">น้ำยาจิตวิญญาณ</span>
-                <span class="item-buff">+1 แต้มสเตตัสอิสระ</span>
-              </div>
-            </div>
-            <div class="item-footer">
-              <span class="item-price">🪙 <span id="price-elixir">200</span></span>
-              <button class="btn-buy-item" id="btn-buy-elixir" type="button">ซื้อ</button>
-            </div>
-          </div>
-
-          <div class="shop-item">
-            <div class="item-header">
-              <span class="item-icon">🗡️</span>
-              <div class="item-info">
-                <span class="item-name">ดาบเงาพิฆาต (Lv.<span id="lvl-blade">0</span>)</span>
-                <span class="item-buff">ดาเมจพื้นฐาน +<span id="blade-bonus">0</span>%</span>
-                <span class="item-rate">โอกาสสำเร็จ: <strong id="rate-blade">100</strong>%</span>
-              </div>
-            </div>
-            <div class="item-footer">
-              <span class="item-price">🪙 <span id="price-blade">400</span></span>
-              <button class="btn-buy-item" id="btn-buy-blade" type="button">อัปเกรด</button>
-            </div>
-          </div>
-
-          <div class="shop-item">
-            <div class="item-header">
-              <span class="item-icon">🧿</span>
-              <div class="item-info">
-                <span class="item-name">เครื่องรางล่าโลหิต (Lv.<span id="lvl-charm">0</span>)</span>
-                <span class="item-buff">ทอง +<span id="charm-bonus">0</span>% | ฟื้นฟู MP +<span id="charm-mp-bonus">0</span>%</span>
-                <span class="item-rate">โอกาสสำเร็จ: <strong id="rate-charm">100</strong>%</span>
-              </div>
-            </div>
-            <div class="item-footer">
-              <span class="item-price">🪙 <span id="price-charm">350</span></span>
-              <button class="btn-buy-item" id="btn-buy-charm" type="button">อัปเกรด</button>
-            </div>
-          </div>
-
-          <div class="shop-item">
-            <div class="item-header">
-              <span class="item-icon">🎒</span>
-              <div class="item-info">
-                <span class="item-name">ถุงมิติขยายช่องเก็บของ (Lv.<span id="lvl-bag">0</span>)</span>
-                <span class="item-buff">ขยายกระเป๋า +5 ช่อง (ความจุ: <span id="bag-slots-current">30 ช่อง</span>)</span>
-                <span class="item-rate" style="color: #4ade80;">สำเร็จ 100% (ไม่มีวันล้มเหลว)</span>
-              </div>
-            </div>
-            <div class="item-footer">
-              <span class="item-price">🪙 <span id="price-bag">500</span></span>
-              <button class="btn-buy-item" id="btn-buy-bag" type="button">ขยาย</button>
-            </div>
-          </div>
-
-          <div class="shop-item">
-            <div class="item-header">
-              <span class="item-icon">👁️</span>
-              <div class="item-info">
-                <span class="item-name">เนตรอเวจี (Lv.<span id="lvl-eye">0</span>)</span>
-                <span class="item-buff">ดาเมจคริติคอล +<span id="eye-bonus">0</span>%</span>
-                <span class="item-rate">โอกาสสำเร็จ: <strong id="rate-eye">100</strong>%</span>
-              </div>
-            </div>
-            <div class="item-footer">
-              <span class="item-price">🪙 <span id="price-eye">500</span></span>
-              <button class="btn-buy-item" id="btn-buy-eye" type="button">อัปเกรด</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Monster Codex / Bestiary -->
-      <section class="codex-section">
-        <div class="section-title-row">
-          <h2 class="section-title">สมุดภาพมอนสเตอร์ (Bestiary Codex)</h2>
-          <span class="codex-counter" id="codex-counter">บันทึก 22 อสูร</span>
-        </div>
-        <div class="codex-sub-header">⚠️ ดันเจี้ยนบอส (12 ตน)</div>
-        <div class="codex-list" id="codex-list"></div>
-        <div class="codex-sub-header" style="margin-top: 12px;">🗺️ อสูรพิเศษบนแผนที่ & คัมภีร์ที่ดรอป (10 ประเภท)</div>
-        <div class="codex-list" id="codex-roaming-list"></div>
-      </section>
-    </section>
-
-    <!-- TAB 5: QUESTS & MILESTONES -->
-    <section class="tab-page" id="tab-quests" style="display: none;">
-      <section class="quests-section">
-        <div class="section-title-row">
-          <div>
-            <h2 class="section-title">ภารกิจประจำวัน (Daily Quests)</h2>
-            <div class="quest-boost-tag">🔥 ผลตอบแทน 10 เท่า!</div>
-          </div>
-          <span class="quest-refresh-time" id="quest-date">วันนี้</span>
-        </div>
-        <div class="quests-list" id="quests-list"></div>
-      </section>
-
-      <section class="achievements-section">
-        <div class="section-title-row">
-          <h2 class="section-title">เกียรติยศแห่งเงา (Milestones)</h2>
-          <div class="ach-header-cluster">
-            <span class="achievements-counter" id="achievements-counter">0/32 สำเร็จ</span>
-            <button class="btn-ach-filter" id="btn-toggle-claimed-ach" type="button" title="สลับการแสดงผล">👁️ ซ่อนที่สำเร็จแล้ว</button>
-          </div>
-        </div>
-        
-        <div class="achievements-list" id="achievements-list"></div>
-
-        <div class="achievements-claimed-container" id="achievements-claimed-container" style="display: none;">
-          <button class="btn-toggle-claimed-group" id="btn-toggle-claimed-group" type="button">
-            <span>📜 เกียรติยศที่บันทึกแล้ว (<span id="claimed-ach-count">0</span> รายการ)</span>
-            <span id="claimed-accordion-arrow">▸ กางออก</span>
-          </button>
-          <div class="achievements-claimed-list" id="achievements-claimed-list" style="display: none;"></div>
-        </div>
-      </section>
-    </section>
-
-    <!-- TAB 6: STATS & RECORDS -->
-    <section class="tab-page" id="tab-records" style="display: none;">
-      <section class="career-section">
-        <div class="section-title-row">
-          <h2 class="section-title">สถิติสะสมตลอดกาล (Career Stats)</h2>
-        </div>
-        <div class="career-grid">
-          <div class="career-box">
-            <span class="career-label">ระยะทางสะสม</span>
-            <span class="career-val" id="career-distance">0.00 กม.</span>
-          </div>
-          <div class="career-box">
-            <span class="career-label">เวลาสะสม</span>
-            <span class="career-val" id="career-time">00:00:00</span>
-          </div>
-          <div class="career-box">
-            <span class="career-label">บอสที่พิชิต</span>
-            <span class="career-val" id="career-bosses">0 ตัว</span>
-          </div>
-          <div class="career-box">
-            <span class="career-label">วิ่งไกลสุด/รอบ</span>
-            <span class="career-val" id="career-longest">0.00 กม.</span>
-          </div>
-        </div>
-      </section>
-
-      <section class="history-section" id="history-section">
-        <div class="section-title-row">
-          <div class="title-with-badge">
-            <h2 class="section-title">บันทึกสถิติการล่า</h2>
-            <span class="history-count" id="history-count">0 รอบ</span>
-          </div>
-          <button class="btn-toggle-history" id="btn-toggle-history" type="button">▾ พับเก็บ</button>
-        </div>
-
-        <div class="history-collapsed-summary" id="history-collapsed-summary" style="display: none;">
-          <span class="history-mini-icon">📜</span>
-          <span class="history-mini-text" id="history-mini-text">มีประวัติการล่าสะสม แตะ "กางออก" เพื่อเปิดดู</span>
-        </div>
-
-        <div class="history-collapsible-content" id="history-collapsible-content">
-          <div class="tab-control">
-            <button class="tab-btn active" id="tab-btn-daily" type="button">📊 สถิติรายวัน (Daily)</button>
-            <button class="tab-btn" id="tab-btn-sessions" type="button">📜 ประวัติรายรอบ (Sessions)</button>
-          </div>
-
-          <div class="tab-view" id="view-daily">
-            <div class="daily-list" id="daily-list"></div>
-          </div>
-
-          <div class="tab-view" id="view-sessions" style="display: none;">
-            <div class="history-list" id="history-list"></div>
-          </div>
-        </div>
-      </section>
-
-      <section class="utility-section">
-        <div class="section-title-row">
-          <h2 class="section-title">การจัดการตัวละคร & สำรองข้อมูล</h2>
-        </div>
-        <p class="utility-desc">จัดการโปรไฟล์ตัวละคร หรือสำรองข้อมูลทั้งหมดใน IndexedDB เป็นไฟล์ JSON</p>
-        <div class="utility-actions">
-          <button class="btn-utility btn-utility-char" id="btn-utility-character" type="button">👤 จัดการตัวละคร (สร้าง / ลบ / ตั้งชื่อ)</button>
-          <button class="btn-utility" id="btn-export-backup" type="button">📥 ส่งออกไฟล์สำรอง (Backup JSON)</button>
-          <label class="btn-utility btn-utility-import">
-            📤 กู้คืนข้อมูล (Restore JSON)
-            <input type="file" id="input-import-backup" accept=".json" style="display: none;">
-          </label>
-        </div>
-      </section>
-    </section>
-
-    <!-- FIXED BOTTOM NAVIGATION BAR -->
-    <nav class="bottom-nav">
-      <button class="nav-tab-btn active" data-tab="tab-hunt" type="button">
-        <span class="nav-live-dot" id="nav-live-dot" style="display: none;" title="กำลังออกล่าอยู่"></span>
-        <span class="nav-icon">🏃</span>
-        <span class="nav-label">ออกล่า</span>
-        <span class="nav-badge" id="badge-hunt" style="display: none;">!</span>
+    <!-- Active Filter Indicator Strip -->
+    <div id="activeFilterStrip" class="hidden flex flex-wrap items-center justify-between gap-2 bg-indigo-50/70 px-4 py-2 rounded-2xl border border-indigo-200/80">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-[11px] font-bold text-indigo-900 mr-1">กำลังกรองข้อมูล:</span>
+        <div id="activeFilterChipsContainer" class="flex flex-wrap items-center gap-1.5"></div>
+      </div>
+      <button type="button" onclick="resetAllMasterFilters()"
+              class="text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 bg-white hover:bg-indigo-100/70 border border-indigo-200 px-2.5 py-1 rounded-lg transition-colors shrink-0">
+        ✖️ ล้างตัวกรองทั้งหมด
       </button>
-      <button class="nav-tab-btn" data-tab="tab-map" type="button">
-        <span class="nav-icon">🗺️</span>
-        <span class="nav-label">แผนที่</span>
-        <span class="nav-badge" id="badge-map" style="display: none;">!</span>
-      </button>
-      <button class="nav-tab-btn" data-tab="tab-hero" type="button">
-        <span class="nav-icon">⚔️</span>
-        <span class="nav-label">ตัวละคร</span>
-        <span class="nav-badge" id="badge-hero" style="display: none;">!</span>
-      </button>
-      <button class="nav-tab-btn" data-tab="tab-armory" type="button">
-        <span class="nav-icon">🏪</span>
-        <span class="nav-label">ร้านค้า</span>
-      </button>
-      <button class="nav-tab-btn" data-tab="tab-quests" type="button">
-        <span class="nav-icon">📜</span>
-        <span class="nav-label">ภารกิจ</span>
-        <span class="nav-badge" id="badge-quests" style="display: none;">!</span>
-      </button>
-      <button class="nav-tab-btn" data-tab="tab-records" type="button">
-        <span class="nav-icon">📊</span>
-        <span class="nav-label">สถิติ</span>
-      </button>
-    </nav>
+    </div>
 
-    <!-- Character Management Modal -->
-    <div class="modal-overlay" id="char-modal" style="display: none;">
-      <div class="modal-card">
-        <div class="modal-header">
-          <span class="modal-item-icon">👤</span>
-          <div class="modal-header-info">
-            <h3 class="modal-item-name">ระบบจัดการตัวละคร</h3>
-            <span class="modal-item-rarity" style="color: var(--gold-glow);">Shadow Persona</span>
-          </div>
+    <!-- Upload Drop Zone Area (Clean Hero Card) -->
+    <div id="dropZone" class="border-2 border-dashed border-slate-300 hover:border-indigo-500 bg-white rounded-3xl p-10 sm:p-14 text-center cursor-pointer transition-all shadow-sm max-w-2xl mx-auto my-8">
+      <div class="space-y-4">
+        <div class="w-16 h-16 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto text-3xl shadow-inner">
+          📁
         </div>
-        <div class="modal-body">
-          <label class="char-input-label">ชื่อตัวละครของคุณ:</label>
-          <input type="text" id="input-char-name" class="char-name-input" maxlength="20" placeholder="กรอกชื่อตัวละคร...">
-          <button class="btn-char-action btn-save-name" id="btn-save-char-name" type="button">💾 บันทึกชื่อตัวละคร</button>
-          
-          <div class="char-modal-divider"></div>
-          
-          <p class="char-modal-subhint">สร้างการผจญภัยใหม่ หรือรีเซ็ตข้อมูลเดิม:</p>
-          <div class="char-danger-actions">
-            <button class="btn-char-action btn-create-char" id="btn-modal-create-char" type="button">✨ สร้างตัวละครใหม่ (เริ่ม LV.1)</button>
-            <button class="btn-char-action btn-delete-char" id="btn-modal-delete-char" type="button">🗑️ ลบตัวละครเดิมทิ้ง</button>
-          </div>
+        <div class="space-y-1.5">
+          <h2 class="text-lg font-bold text-slate-800">เริ่มต้นวิเคราะห์ข้อมูลยอดขาย</h2>
+          <p class="text-sm text-slate-500">ลากไฟล์ยอดขาย CSV มาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์จากเครื่อง</p>
+          <p class="text-xs text-slate-400">รองรับ ReviseOppReport CSV และบันทึกข้อมูลลง IndexedDB อัตโนมัติ</p>
         </div>
-        <div class="modal-actions">
-          <button class="btn-modal-action btn-cancel" id="btn-char-modal-close" type="button">ปิดหน้าต่าง</button>
+        <div class="pt-2 flex flex-wrap justify-center gap-2 text-[11px] text-slate-500">
+          <span class="px-3 py-1 rounded-full bg-slate-100">1. Sales CSV (หลัก)</span>
+          <span class="px-3 py-1 rounded-full bg-slate-100">2. Dealer CSV (ยอดขายจริง)</span>
+          <span class="px-3 py-1 rounded-full bg-slate-100">3. Price CSV (ราคาต่อหน่วย)</span>
         </div>
       </div>
     </div>
 
-    <!-- Finish Run Safe Confirmation Modal -->
-    <div class="modal-overlay" id="confirm-finish-modal" style="display: none;">
-      <div class="modal-card">
-        <div class="modal-header">
-          <span class="modal-item-icon">🏁</span>
-          <div class="modal-header-info">
-            <h3 class="modal-item-name">ยืนยันจบการออกล่า</h3>
-            <span class="modal-item-rarity" style="color: var(--gold-glow);">Session Complete</span>
+    <!-- Missing Prices Alert Banner -->
+    <div id="missingPriceBanner" class="hidden bg-amber-50/90 border border-amber-200 p-4 rounded-2xl shadow-xs">
+      <div class="flex items-start gap-3">
+        <span class="text-lg shrink-0">⚠️</span>
+        <div class="flex-1 min-w-0">
+          <h3 class="text-xs font-bold text-amber-900">พบสินค้าที่ยังไม่มีข้อมูลในตารางราคาต่อหน่วย (<span id="missingCount">0</span> รายการ)</h3>
+          <p class="text-[11px] text-amber-700 mt-0.5">ระบบใช้ราคาเฉพาะจากไฟล์ราคาต่อหน่วยที่อัปโหลดเท่านั้น หากแสดงเป็นบาท สินค้าเหล่านี้จะถูกคำนวณเป็น 0 บาท</p>
+          <div id="missingList" class="flex flex-wrap gap-1.5 mt-2"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dashboard Content Section -->
+    <div id="dashboardSection" class="hidden space-y-6">
+
+      <!-- KPI Summary Cards (Clean Executive Strip) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-sm transition-shadow">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider" id="kpiLabelRopp">มูลค่าโอกาสรวม (บาท)</span>
+            <span class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-sm">🎯</span>
+          </div>
+          <div class="text-xl sm:text-2xl font-bold text-slate-900 mt-2.5 tabular-nums" id="kpiTotalRopp">0.00</div>
+          <p class="text-[11px] text-slate-400 mt-1" id="kpiSubRopp">Total Ropp</p>
+        </div>
+
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-sm transition-shadow">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider" id="kpiLabelAct">ยอดขายจริงรวม (บาท)</span>
+            <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm">💰</span>
+          </div>
+          <div class="text-xl sm:text-2xl font-bold text-emerald-600 mt-2.5 tabular-nums" id="kpiTotalAct">0.00</div>
+          <p class="text-[11px] text-slate-400 mt-1" id="kpiSubAct">Total Act</p>
+        </div>
+
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-sm transition-shadow">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">อัตราความสำเร็จ</span>
+            <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm">📈</span>
+          </div>
+          <div class="text-xl sm:text-2xl font-bold text-indigo-600 mt-2.5 tabular-nums" id="kpiRealizeRate">0%</div>
+          <p class="text-[11px] text-slate-400 mt-1">สัดส่วนยอดขายจริงต่อโอกาส</p>
+        </div>
+
+        <div onclick="openCrossSellModal()" class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 hover:border-amber-400 shadow-xs hover:shadow-sm transition-all cursor-pointer group">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider group-hover:text-amber-700">โครงการ CROSS-SELL</span>
+            <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm group-hover:bg-amber-100">🔄</span>
+          </div>
+          <div class="text-xl sm:text-2xl font-bold text-slate-900 mt-2.5 group-hover:text-amber-600 flex items-baseline justify-between tabular-nums">
+            <span id="kpiCrossSellCount">0</span>
+            <span class="text-[11px] font-medium text-amber-600 group-hover:underline">ดูรายชื่อ →</span>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1">ซื้อจริงมากกว่า 1 กลุ่มสินค้า</p>
+        </div>
+
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-rose-200/80 shadow-xs hover:shadow-sm transition-shadow">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-rose-600 uppercase tracking-wider">Actual หาย &gt; 2 เดือน</span>
+            <span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-sm">⚠️</span>
+          </div>
+          <div class="text-xl sm:text-2xl font-bold text-rose-600 mt-2.5 tabular-nums" id="kpiInactiveCount">0 รายการ</div>
+          <p class="text-[11px] text-rose-500 font-medium mt-1" id="kpiInactiveRevenue">ในอดีต: 0.00</p>
+        </div>
+      </div>
+
+      <!-- Workspace Navigation Tabs -->
+      <div id="dashboardTabBar" class="flex flex-wrap items-center justify-between gap-2 bg-slate-200/70 p-1.5 rounded-2xl">
+        <div class="flex flex-wrap items-center gap-1">
+          <button type="button" data-tab="overview" onclick="switchDashboardTab('overview')"
+                  class="dash-tab-btn active px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+            <span>📊</span> <span>ภาพรวมโครงการ &amp; Inactive</span>
+          </button>
+          <button type="button" data-tab="dealer" onclick="switchDashboardTab('dealer')"
+                  class="dash-tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+            <span>🏬</span> <span>ยอดขายรายโครงการ (Actual)</span>
+          </button>
+          <button type="button" data-tab="forecast" onclick="switchDashboardTab('forecast')"
+                  class="dash-tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+            <span>🔮</span> <span>คาดการณ์ยอดขาย (Forecast)</span>
+          </button>
+          <button type="button" data-tab="sitevisit" onclick="switchDashboardTab('sitevisit')"
+                  class="dash-tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+            <span>📸</span> <span>หน้างาน (Site Visit)</span>
+          </button>
+        </div>
+        <button type="button" data-tab="all" onclick="switchDashboardTab('all')"
+                class="dash-tab-btn px-3 py-1.5 rounded-xl text-[11px] font-semibold text-slate-500 hover:text-slate-800 flex items-center gap-1">
+          <span>📑</span> <span>แสดงทุกส่วน</span>
+        </button>
+      </div>
+
+      <!-- TAB PANEL: OVERVIEW (Project Map + Portfolio Bubble + Main Analysis + Inactive Monitor) -->
+      <div id="tabPanel-overview" class="tab-panel space-y-6">
+        <!-- Interactive Project Location Map Card -->
+        <div id="projectMapCard" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col">
+          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2 flex-wrap">
+                <span>🗺️</span>
+                <span>แผนที่โครงการ (Project Location Map)</span>
+                <span id="mapPinnedCountBadge" class="text-[11px] font-bold bg-teal-50 text-teal-700 border border-teal-200 px-2.5 py-0.5 rounded-full">
+                  ปักหมุดแล้ว 0 / 0 โครงการ
+                </span>
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">
+                คลิกที่หมุดโครงการบนแผนที่เพื่อเลือกกรองข้อมูลทั้ง Dashboard ทันที • สีหมุดตามสถานะ • ขนาดตามมูลค่าโอกาส (Ropp)
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+              <!-- ค้นหาชื่อโครงการบนแผนที่ -->
+              <div class="relative flex-1 sm:flex-initial">
+                <input type="text" id="mapProjectSearchInput" placeholder="ค้นหาโครงการบนแผนที่..."
+                       class="w-full sm:w-44 bg-slate-50 border border-slate-200 rounded-xl pl-3 pr-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500">
+              </div>
+
+              <!-- กรองสถานะหมุด -->
+              <div class="flex items-center bg-slate-100/90 p-0.5 rounded-xl border border-slate-200/70 text-[11px]">
+                <button type="button" data-map-status="all" onclick="setProjectMapStatusFilter('all')"
+                        class="map-status-filter-btn px-2 py-1 rounded-lg font-bold bg-slate-800 text-white shadow-xs transition-colors">
+                  ทั้งหมด
+                </button>
+                <button type="button" data-map-status="star" onclick="setProjectMapStatusFilter('star')"
+                        class="map-status-filter-btn px-2 py-1 rounded-lg font-medium text-slate-600 hover:bg-slate-200/70 transition-colors">
+                  🟢 ดี
+                </button>
+                <button type="button" data-map-status="push" onclick="setProjectMapStatusFilter('push')"
+                        class="map-status-filter-btn px-2 py-1 rounded-lg font-medium text-slate-600 hover:bg-slate-200/70 transition-colors">
+                  🟠 เร่งปิด
+                </button>
+                <button type="button" data-map-status="monitor" onclick="setProjectMapStatusFilter('monitor')"
+                        class="map-status-filter-btn px-2 py-1 rounded-lg font-medium text-slate-600 hover:bg-slate-200/70 transition-colors">
+                  🔵 ทั่วไป
+                </button>
+              </div>
+
+              <!-- ปุ่มจัดการพิกัด / ปักหมุด -->
+              <button type="button" onclick="openProjectLocationModal()"
+                      class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-xs transition-colors flex items-center gap-1">
+                <span>📍</span> <span>ปักหมุดโครงการ</span>
+              </button>
+
+              <!-- สลับ Street / Satellite -->
+              <button type="button" id="toggleMapLayerBtn" onclick="toggleProjectMapLayer()"
+                      class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition-colors">
+                🛰️ ดาวเทียม
+              </button>
+
+              <!-- ปุ่มรีเซ็ตดูทุกโครงการ -->
+              <button type="button" onclick="resetMapToAllProjects()" title="แสดงทุกโครงการบนแผนที่"
+                      class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold border border-slate-200 transition-colors">
+                🔄 รีเซ็ต
+              </button>
+
+              <!-- ปุ่มขยายเต็มจอ -->
+              <button type="button" onclick="toggleTableFullscreen('projectMapCard', this); setTimeout(() => { if (typeof resizeProjectMap === 'function') resizeProjectMap(); }, 120);"
+                      class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold border border-slate-200 transition-colors">
+                ⛶ ขยายเต็มจอ
+              </button>
+            </div>
+          </div>
+
+          <!-- แถบตัวกรองช่วงเวลาเฉพาะแผนที่ (แยกอิสระจากช่วงเวลารวมด้านบน) -->
+          <div id="mapPeriodFilterBar" class="px-4 sm:px-5 py-2 bg-slate-50/80 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-semibold text-slate-600 flex items-center gap-1">
+                <span>📅</span> <span>ช่วงเวลาเฉพาะแผนที่:</span>
+              </span>
+              <select id="mapStartMonthSelect" onchange="handleMapMonthRangeChange()"
+                      class="bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500">
+                <option value="">ทั้งหมด</option>
+              </select>
+              <span class="text-slate-400 font-semibold">–</span>
+              <select id="mapEndMonthSelect" onchange="handleMapMonthRangeChange()"
+                      class="bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500">
+                <option value="">ทั้งหมด</option>
+              </select>
+              <button type="button" onclick="resetMapMonthRange()"
+                      class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-[11px] font-semibold transition-colors">
+                ทั้งหมด
+              </button>
+            </div>
+            <span class="text-[11px] text-slate-400">
+              แยกอิสระจากตัวกรองช่วงเวลาหลัก • แสดงยอดและสินค้าที่มียอด Actual ตามช่วงนี้
+            </span>
+          </div>
+
+          <!-- แบนเนอร์แจ้งเตือนเมื่อโครงการที่เลือกอยู่ยังไม่ได้ปักหมุด -->
+          <div id="mapSelectedUnpinnedNotice" class="hidden px-4 py-2.5 bg-amber-50 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
+            <div class="flex items-center gap-2">
+              <span>⚠️</span>
+              <span>โครงการ <strong id="mapUnpinnedProjName">-</strong> ยังไม่ได้ระบุพิกัดบนแผนที่</span>
+            </div>
+            <button type="button" onclick="openProjectLocationModal(selectedMasterProject !== 'all' ? selectedMasterProject : '')"
+                    class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold transition-colors">
+              📍 ปักหมุดโครงการนี้เลย
+            </button>
+          </div>
+
+          <!-- แบนเนอร์โหมด Click-to-Pin -->
+          <div id="mapPinPickerBanner" class="hidden px-4 py-2.5 bg-indigo-600 text-white flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2 font-semibold">
+              <span>🎯</span>
+              <span>โหมดจิ้มพิกัดบนแผนที่: คลิกตำแหน่งโครงการที่ต้องการบนแผนที่ด้านล่างได้เลย</span>
+            </div>
+            <button type="button" onclick="exitMapPinPickerMode()"
+                    class="px-3 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-white text-[11px] font-semibold transition-colors">
+              ยกเลิก
+            </button>
+          </div>
+
+          <!-- พื้นที่แผนที่ Leaflet -->
+          <div class="map-stage-wrapper relative w-full">
+            <div id="projectMapContainer" class="w-full h-[380px] sm:h-[440px] bg-slate-100"></div>
+
+            <!-- Overlay กรณียังไม่มีโครงการถูกปักหมุดเลย -->
+            <div id="mapEmptyOverlay" class="hidden absolute inset-0 z-20 flex items-center justify-center p-4 pointer-events-none">
+              <div class="bg-white/95 backdrop-blur-xs border border-slate-200 rounded-2xl shadow-lg p-5 max-w-sm text-center pointer-events-auto">
+                <div class="text-2xl mb-1.5">📍</div>
+                <div class="text-sm font-bold text-slate-900">ยังไม่มีโครงการที่ปักหมุดบนแผนที่</div>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                  ไฟล์ CSV ยอดขายไม่มีพิกัด คุณสามารถวางลิงก์ Google Maps, จิ้มลงบนแผนที่ หรือใช้ GPS ปัจจุบันเพื่อปักหมุดได้ทันที
+                </p>
+                <button type="button" onclick="openProjectLocationModal()"
+                        class="mt-3 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-xs transition-colors">
+                  📍 เริ่มปักหมุดโครงการแรก
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Legend ด้านล่างแผนที่ -->
+          <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span> ผลงานดี / ขยายผล (Realized ≥ 50%)</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> เร่งปิดการขาย (Ropp สูง • &lt;50%)</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600 inline-block"></span> ติดตามทั่วไป</span>
+            </div>
+            <div class="text-[11px] text-slate-400">
+              💡 พิกัดถูกบันทึกอัตโนมัติในเครื่องและรวมใน Backup JSON
+            </div>
           </div>
         </div>
-        <div class="modal-body">
-          <p style="font-size: 0.85rem; color: #fff; line-height: 1.4; text-align: center; padding: 6px 0;">
-            คุณต้องการสรุปและบันทึกผลการวิ่งรอบนี้ลงในประวัติใช่หรือไม่?
+
+        <!-- Main Analysis Table -->
+        <div id="projectTableCard" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+          <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">วิเคราะห์สินค้าที่ซื้อจริงและโอกาส Cross-sell รายโครงการ</h2>
+              <p class="text-xs text-slate-400 mt-0.5">
+                คลิกที่ <span class="text-indigo-600 font-semibold">ชื่อโครงการ</span> เพื่อดูรายละเอียดสินค้า หรือคลิกหัวตารางเพื่อจัดเรียง
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <input type="text" id="projectSearchInput" placeholder="ค้นหาชื่อโครงการ หรือ รหัส..."
+                     class="text-xs px-3.5 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400 flex-1 sm:w-52">
+              <button type="button" onclick="toggleTableFullscreen('projectTableCard', this)" title="ขยายตารางเต็มจอ"
+                      class="inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-2 rounded-xl transition-colors">
+                <span>⛶</span> <span class="hidden sm:inline">เต็มจอ</span>
+              </button>
+              <button onclick="exportProjectsToExcel()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-xs transition-all">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                Export Excel
+              </button>
+            </div>
+          </div>
+          <!-- แถบตัวกรองช่วงเวลาเฉพาะตารางภาพรวมโครงการ (แยกอิสระจากช่วงเวลาหลัก แผนที่ และแท็บอื่น) -->
+          <div id="overviewTablePeriodBar" class="px-4 sm:px-5 py-2 bg-slate-50/80 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-semibold text-slate-600 flex items-center gap-1">
+                <span>📅</span> <span>ช่วงเวลาเฉพาะตารางภาพรวมโครงการ:</span>
+              </span>
+              <select id="overviewTableStartMonthSelect" onchange="handleOverviewTableMonthRangeChange(event)"
+                      class="bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+                <option value="">ทั้งหมด</option>
+              </select>
+              <span class="text-slate-400 font-semibold">–</span>
+              <select id="overviewTableEndMonthSelect" onchange="handleOverviewTableMonthRangeChange(event)"
+                      class="bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+                <option value="">ทั้งหมด</option>
+              </select>
+              <button type="button" onclick="resetOverviewTableMonthRange()"
+                      class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-[11px] font-semibold transition-colors">
+                ทั้งหมด
+              </button>
+            </div>
+            <span class="text-[11px] text-slate-400">
+              แยกอิสระจากช่วงเวลาด้านบน แผนที่ และแท็บอื่น
+            </span>
+          </div>
+          <div class="table-scroll-container overflow-x-auto custom-scrollbar max-h-[520px]">
+            <table class="w-full text-left text-sm border-collapse">
+              <thead class="bg-slate-50 text-slate-600 text-xs font-semibold sticky top-0 z-10 border-b border-slate-200 select-none">
+                <tr>
+                  <th class="py-3 px-4 cursor-pointer hover:bg-slate-100 transition-colors sticky left-0 z-20 bg-slate-50 sticky-col-shadow" onclick="sortTable('name')">
+                    ชื่อโครงการ / รหัส <span id="sort-name" class="text-slate-400 font-normal">⇅</span>
+                  </th>
+                  <th class="py-3 px-4">สินค้าที่เกิด Actual แล้ว (Col E)</th>
+                  <th class="py-3 px-4" id="thTopOpp">สินค้าที่มี Opp สูงสุด 3 อันดับ</th>
+                  <th class="py-3 px-4 text-right cursor-pointer hover:bg-slate-100 transition-colors" onclick="sortTable('ropp')" id="thRopp">
+                    ยอดโอกาส <span id="sort-ropp" class="text-slate-400 font-normal">⇅</span>
+                  </th>
+                  <th class="py-3 px-4 text-right cursor-pointer hover:bg-slate-100 transition-colors" onclick="sortTable('act')" id="thAct">
+                    ยอดจริง <span id="sort-act" class="text-slate-400 font-normal">⇅</span>
+                  </th>
+                  <th class="py-3 px-4 text-right cursor-pointer hover:bg-slate-100 transition-colors text-amber-700" onclick="sortTable('gap')" id="thRemainingGap" title="ยอดโอกาสที่ยังไม่ปิดการขาย (Ropp - Actual)">
+                    โอกาสคงเหลือ <span id="sort-gap" class="text-slate-400 font-normal">⇅</span>
+                  </th>
+                  <th class="py-3 px-4 text-right cursor-pointer hover:bg-slate-100 transition-colors" onclick="sortTable('rate')">
+                    % Realized <span id="sort-rate" class="text-slate-400 font-normal">⇅</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="projectTableBody" class="divide-y divide-slate-100 text-slate-700 text-xs bg-white"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Inactive Actual Monitor Table -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+          <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+            <div class="flex items-start gap-2.5">
+              <span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-sm shrink-0 mt-0.5">🚨</span>
+              <div>
+                <h2 class="text-base font-bold text-slate-900">ตรวจสอบโครงการที่ยอด Actual หายไปเกิน 2 เดือน</h2>
+                <p class="text-xs text-slate-400 mt-0.5">แสดงเฉพาะสินค้าที่เคยซื้อจริงในอดีต แต่ไม่มียอดสั่งซื้อติดต่อกันเกิน 2 เดือน พร้อมจังหวะการสั่งซื้อ 6 เดือนล่าสุด</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+              <input type="text" id="inactiveSearchInput" placeholder="ค้นหาโครงการ หรือ สินค้า..."
+                     class="text-xs px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-400/30 focus:border-rose-400 bg-white flex-1 sm:w-52">
+              <select id="inactiveMonthFilter" class="text-xs px-3 py-2 border border-slate-200 rounded-xl bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-rose-400/30">
+                <option value="all">ระยะเวลาทั้งหมด (≥ 2 เดือน)</option>
+                <option value="2">หายไป 2 เดือนพอดี</option>
+                <option value="3+">หายไป 3 เดือนขึ้นไป (วิกฤต)</option>
+              </select>
+              <button onclick="exportInactiveToExcel()" class="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-xs transition-all">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                Export Excel
+              </button>
+            </div>
+          </div>
+          <div class="overflow-x-auto custom-scrollbar max-h-80 relative">
+            <table class="w-full text-left text-sm border-collapse">
+              <thead class="bg-slate-50 text-slate-600 text-xs font-semibold sticky top-0 z-10 border-b border-slate-200 select-none">
+                <tr>
+                  <th class="py-3 px-4 cursor-pointer hover:bg-slate-100 transition-colors" onclick="sortInactive('projectName')">
+                    ชื่อโครงการ / รหัส <span id="sort-inactive-projectName" class="text-slate-400 font-normal">⇅</span>
+                  </th>
+                  <th class="py-3 px-4 cursor-pointer hover:bg-slate-100 transition-colors" onclick="sortInactive('productGroup')">
+                    กลุ่มสินค้าที่ยอดดรอป (Col E) <span id="sort-inactive-productGroup" class="text-slate-400 font-normal">⇅</span>
+                  </th>
+                  <th class="py-3 px-4 text-center cursor-pointer hover:bg-slate-100 transition-colors" onclick="sortInactive('lastMonthYear')">
+                    เดือน/ปี ที่ซื้อล่าสุด <span id="sort-inactive-lastMonthYear" class="text-slate-400 font-normal">⇅</span>
+                  </th>
+                  <th class="py-3 px-4 text-right cursor-pointer hover:bg-slate-100 transition-colors" onclick="sortInactive('lastActVal')" id="inactiveLastActHead">
+                    ยอดซื้อล่าสุด <span id="sort-inactive-lastActVal" class="text-slate-400 font-normal">⇅</span>
+                  </th>
+                  <th class="py-3 px-4 text-right cursor-pointer hover:bg-slate-100 transition-colors" onclick="sortInactive('avgPastAct')" id="inactiveAvgPastHead">
+                    ยอดเฉลี่ยในอดีต <span id="sort-inactive-avgPastAct" class="text-slate-400 font-normal">⇅</span>
+                  </th>
+                  <th class="py-3 px-4 text-center cursor-pointer hover:bg-slate-100 transition-colors" onclick="sortInactive('inactiveMonths')">
+                    ขาดการซื้อไป <span id="sort-inactive-inactiveMonths" class="text-slate-400 font-normal">▼</span>
+                  </th>
+                  <th class="py-3 px-4 text-center" title="จังหวะการสั่งซื้อ 6 เดือนล่าสุด (เขียว=มีซื้อ, ชมพู=หยุดซื้อ)">6 เดือนล่าสุด</th>
+                  <th class="py-3 px-4 text-center">ระดับความเสี่ยง</th>
+                </tr>
+              </thead>
+              <tbody id="inactiveTableBody" class="divide-y divide-slate-100 text-slate-700 text-xs bg-white"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB PANEL: DEALER (Charts + Matched Table) -->
+      <div id="tabPanel-dealer" class="tab-panel hidden space-y-6">
+        <!-- Ropp vs Dealer Actual Charts -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-5">
+          <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-slate-100 pb-4">
+            <div class="flex items-start gap-2.5">
+              <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm shrink-0 mt-0.5">📊</span>
+              <div>
+                <h2 class="text-base font-bold text-slate-900">เปรียบเทียบ Ropp (โอกาส) vs Dealer Actual (ยอดขายจริง)</h2>
+                <p class="text-xs text-slate-400 mt-0.5" id="dealerCompSubtitle">
+                  จับคู่รหัสโครงการและกลุ่มสินค้า • กรองช่วงเดือนอิสระแยกจากภาพรวมด้านบน
+                </p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl text-xs">
+                <span class="text-slate-500 font-medium">ช่วงเดือน:</span>
+                <select id="dealerCompStartMonthSelect" class="bg-transparent text-slate-800 font-semibold focus:outline-none cursor-pointer"></select>
+                <span class="text-slate-400">–</span>
+                <select id="dealerCompEndMonthSelect" class="bg-transparent text-slate-800 font-semibold focus:outline-none cursor-pointer"></select>
+              </div>
+
+              <div class="relative">
+                <button id="dealerCompProductDropdownBtn" type="button" class="inline-flex items-center gap-2 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all">
+                  <span>🏷️</span>
+                  <span id="dealerCompProductDropdownLabel">เลือกกลุ่มสินค้าทั้งหมด</span>
+                  <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div id="dealerCompProductDropdownMenu" class="dropdown-panel hidden absolute right-0 mt-2 w-72 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 p-3 space-y-2">
+                  <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+                    <span class="text-xs font-bold text-slate-700">กรองกลุ่มสินค้า (Dealer vs Ropp)</span>
+                    <div class="flex gap-2">
+                      <button type="button" onclick="selectAllDealerCompProducts(true)" class="text-[11px] text-emerald-600 hover:underline">เลือกทั้งหมด</button>
+                      <span class="text-slate-300">|</span>
+                      <button type="button" onclick="selectAllDealerCompProducts(false)" class="text-[11px] text-slate-500 hover:underline">ล้างค่า</button>
+                    </div>
+                  </div>
+                  <div id="dealerCompProductCheckboxList" class="max-h-56 overflow-y-auto custom-scrollbar space-y-1.5 text-xs text-slate-700"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chart 1: Monthly Combo Trend (Bar + Line % Realized) -->
+          <div class="bg-slate-50/60 p-4 rounded-2xl border border-slate-100">
+            <div class="mb-3">
+              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5" id="chartDealerCompMonthlyTitle">
+                <span>📈</span> Ropp vs Dealer Actual &amp; % Realized รายเดือน (Monthly Combo Trend)
+              </h3>
+              <p class="text-[11px] text-slate-400">แท่งเปรียบเทียบโอกาสกับยอดขายจริงผ่าน Dealer พร้อมเส้นสีส้มแสดงอัตราความสำเร็จ (% Realized บนแกนขวา)</p>
+            </div>
+            <div class="relative min-h-[290px]">
+              <canvas id="dealerCompMonthlyChart"></canvas>
+            </div>
+          </div>
+
+          <!-- แถบตัวกรองช่วงเวลาแยกอิสระสำหรับกราฟ Top โครงการ และ รายกลุ่มสินค้า -->
+          <div id="dealerSubChartsPeriodBar" class="px-4 py-2.5 bg-slate-50/80 rounded-xl border border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-semibold text-slate-700 flex items-center gap-1">
+                <span>📅</span> <span>ช่วงเวลาเฉพาะกราฟ Top โครงการ &amp; รายกลุ่มสินค้า:</span>
+              </span>
+              <select id="dealerSubChartsStartMonthSelect" onchange="handleDealerSubChartsMonthRangeChange(event)"
+                      class="bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+                <option value="">ทั้งหมด</option>
+              </select>
+              <span class="text-slate-400 font-semibold">–</span>
+              <select id="dealerSubChartsEndMonthSelect" onchange="handleDealerSubChartsMonthRangeChange(event)"
+                      class="bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+                <option value="">ทั้งหมด</option>
+              </select>
+              <button type="button" onclick="resetDealerSubChartsMonthRange()"
+                      class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-[11px] font-semibold transition-colors">
+                ทั้งหมด
+              </button>
+            </div>
+            <span class="text-[11px] text-slate-400">
+              แยกอิสระจากกราฟรายเดือนด้านบนและแท็บอื่น
+            </span>
+          </div>
+
+          <!-- Charts 2 & 3 -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="flex flex-col bg-slate-50/60 p-4 rounded-2xl border border-slate-100">
+              <div class="mb-3">
+                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5" id="chartDealerCompProjectTitle">
+                  <span>🏗️</span> Ropp vs Dealer Actual ใน Top โครงการ
+                </h3>
+                <p class="text-[11px] text-slate-400">เปรียบเทียบโอกาสและยอดขายจริงผ่าน Dealer รายโครงการ</p>
+              </div>
+              <div class="relative flex-1 min-h-[300px]">
+                <canvas id="dealerCompProjectChart"></canvas>
+              </div>
+            </div>
+
+            <div class="flex flex-col bg-slate-50/60 p-4 rounded-2xl border border-slate-100">
+              <div class="mb-3">
+                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5" id="chartDealerCompProductTitle">
+                  <span>📦</span> Ropp vs Dealer Actual รายกลุ่มสินค้า (Top Products)
+                </h3>
+                <p class="text-[11px] text-slate-400">เปรียบเทียบโอกาสและยอดขายจริงผ่าน Dealer รายกลุ่มสินค้า</p>
+              </div>
+              <div class="relative flex-1 min-h-[300px]">
+                <canvas id="dealerCompProductChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dealer Matched Table -->
+        <div id="dealerSection" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+          <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div class="flex items-start gap-2.5">
+              <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm shrink-0 mt-0.5">🏬</span>
+              <div>
+                <h2 class="text-base font-bold text-slate-900">รายงานยอดขายจริงผ่านผู้แทนจำหน่าย (Dealer Matched Only)</h2>
+                <p class="text-xs text-slate-400 mt-0.5">
+                  แสดงเฉพาะโครงการที่รหัสตรงกับไฟล์ยอดขาย (<span id="dealerMatchSummary">รอการอัปโหลดไฟล์ Dealer</span>)
+                </p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="dealerYearFilter" class="text-xs px-3 py-2 border border-slate-200 rounded-xl bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+                <option value="all">ปีทั้งหมด</option>
+              </select>
+              <select id="dealerMonthFilter" class="text-xs px-3 py-2 border border-slate-200 rounded-xl bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+                <option value="all">เดือนทั้งหมด</option>
+              </select>
+              <input type="text" id="dealerSearchInput" placeholder="ค้นหา Dealer, รหัส หรือชื่อ..."
+                     class="text-xs px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/30 bg-white w-40 sm:w-48">
+              <button onclick="exportDealerToExcel()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-xs transition-all">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                Export Excel
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50/70 border-b border-slate-100 text-xs">
+            <div class="bg-white px-4 py-3 rounded-xl border border-slate-200/70 flex justify-between items-center">
+              <span class="text-slate-500 font-medium">รายการที่จับคู่ตรงกัน</span>
+              <span class="text-sm font-bold text-emerald-700 tabular-nums" id="dealerMatchedCount">0 รายการ</span>
+            </div>
+            <div class="bg-white px-4 py-3 rounded-xl border border-slate-200/70 flex justify-between items-center">
+              <span class="text-slate-500 font-medium">ปริมาณขายจริงรวม (Actual_RUNIT)</span>
+              <span class="text-sm font-bold text-slate-800 tabular-nums" id="dealerTotalActualQty">0.00</span>
+            </div>
+            <div class="bg-white px-4 py-3 rounded-xl border border-slate-200/70 flex justify-between items-center">
+              <span class="text-slate-500 font-medium">ยอดขายสุทธิรวม (NetAmount)</span>
+              <span class="text-sm font-bold text-emerald-600 tabular-nums" id="dealerTotalNetAmount">0.00 บาท</span>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto custom-scrollbar max-h-80 relative">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="bg-slate-50 text-slate-600 font-semibold sticky top-0 z-10 border-b border-slate-200 select-none">
+                <tr>
+                  <th class="py-3 px-3">ผู้แทนจำหน่าย (Dealer)</th>
+                  <th class="py-3 px-3">รหัสโครงการ (BP_PROJECT_SITE)</th>
+                  <th class="py-3 px-3">ชื่อโครงการ</th>
+                  <th class="py-3 px-3">กลุ่มสินค้า</th>
+                  <th class="py-3 px-2 text-center">เดือน/ปี</th>
+                  <th class="py-3 px-3 text-right">ปริมาณขาย (Actual_RUNIT)</th>
+                  <th class="py-3 px-3 text-center">หน่วย (Report_Unit)</th>
+                  <th class="py-3 px-3 text-right">ยอดสุทธิ (NetAmount บาท)</th>
+                </tr>
+              </thead>
+              <tbody id="dealerTableBody" class="divide-y divide-slate-100 text-slate-700 bg-white">
+                <tr>
+                  <td colspan="8" class="py-8 text-center text-slate-400">ยังไม่มีข้อมูลยอดขาย Dealer หรือยังไม่ได้อัปโหลดไฟล์</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB PANEL: FORECAST (Charts + Matrix Table) -->
+      <div id="tabPanel-forecast" class="tab-panel hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-5">
+          <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-slate-100 pb-4">
+            <div class="flex items-start gap-2.5">
+              <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm shrink-0 mt-0.5">🔮</span>
+              <div>
+                <h2 class="text-base font-bold text-slate-900">คาดการณ์ยอดขายล่วงหน้า (Sales Forecast)</h2>
+                <p class="text-xs text-slate-400 mt-0.5" id="forecastSubtitle">คำนวณจากแผนโอกาสขายล่วงหน้า (Ropp)</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="inline-flex items-center gap-1.5 bg-emerald-50/70 hover:bg-emerald-50 text-emerald-900 border border-emerald-200/80 px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-all select-none">
+                <input type="checkbox" id="forecastOnlyDealerActualCheckbox" class="rounded text-emerald-600 focus:ring-emerald-500 w-3.5 h-3.5 cursor-pointer">
+                <span>เฉพาะสินค้าที่มี Actual (Dealer)</span>
+                <span id="forecastDealerActualCountBadge" class="bg-emerald-600 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">0</span>
+              </label>
+
+              <div class="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold">
+                <span class="text-slate-500">หน่วยกราฟ:</span>
+                <select id="forecastUnitDisplayModeSelect" class="bg-transparent text-indigo-700 font-bold focus:outline-none cursor-pointer">
+                  <option value="baht">มูลค่า (บาท)</option>
+                  <option value="unit">ปริมาณ (หน่วยสินค้า)</option>
+                </select>
+              </div>
+
+              <div class="relative">
+                <button id="forecastProductDropdownBtn" type="button" class="inline-flex items-center gap-2 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all">
+                  <span>🏷️</span>
+                  <span id="forecastProductDropdownLabel">เลือกกลุ่มสินค้าทั้งหมด</span>
+                  <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div id="forecastProductDropdownMenu" class="dropdown-panel hidden absolute right-0 mt-2 w-80 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 p-3 space-y-2">
+                  <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+                    <span class="text-xs font-bold text-slate-700">กรอง / เพิ่มกลุ่มสินค้าเอง</span>
+                    <div class="flex gap-2">
+                      <button type="button" onclick="selectAllForecastProducts(true)" class="text-[11px] text-indigo-600 hover:underline">เลือกทั้งหมด</button>
+                      <span class="text-slate-300">|</span>
+                      <button type="button" onclick="selectAllForecastProducts(false)" class="text-[11px] text-slate-500 hover:underline">ล้างค่า</button>
+                    </div>
+                  </div>
+                  <p id="forecastDropdownHintText" class="text-[10px] text-slate-500 bg-slate-50 px-2 py-1 rounded-lg border border-slate-100">
+                    สามารถติ๊กเพิ่มหรือลดกลุ่มสินค้าที่ต้องการแสดงในกราฟและตารางได้อิสระ
+                  </p>
+                  <div id="forecastProductCheckboxList" class="max-h-56 overflow-y-auto custom-scrollbar space-y-1.5 text-xs text-slate-700"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- Forecast Chart 1: By Product -->
+            <div class="flex flex-col bg-slate-50/60 p-4 rounded-2xl border border-slate-100">
+              <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-3">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                    <span>📦</span> Forecast รายกลุ่มสินค้า (Col E)
+                  </h3>
+                  <p class="text-[11px] text-slate-400">ความต้องการรายสินค้าตามช่วงเดือน (สูงสุด 4 เดือน)</p>
+                </div>
+                <div class="flex items-center gap-1 bg-white border border-slate-200 px-2.5 py-1 rounded-xl text-xs">
+                  <span class="text-slate-400">ตั้งแต่:</span>
+                  <select id="forecastStartSelect" class="bg-transparent text-slate-700 font-semibold focus:outline-none"></select>
+                  <span class="text-slate-400 ml-1">–</span>
+                  <select id="forecastEndSelect" class="bg-transparent text-slate-700 font-semibold focus:outline-none"></select>
+                </div>
+              </div>
+              <div class="relative flex-1 min-h-[300px]">
+                <canvas id="forecastProductChart"></canvas>
+              </div>
+            </div>
+
+            <!-- Forecast Chart 2: By Project -->
+            <div class="flex flex-col bg-slate-50/60 p-4 rounded-2xl border border-slate-100">
+              <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-3">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                    <span>🏗️</span> Forecast รายโครงการ
+                  </h3>
+                  <p class="text-[11px] text-slate-400">Stacked Bar แยกกลุ่มสินค้า เฉพาะ 1 เดือนที่เลือก</p>
+                </div>
+                <div class="flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1 rounded-xl text-xs">
+                  <span class="text-slate-400 font-medium">เดือน:</span>
+                  <select id="forecastProjectSingleMonthSelect" class="bg-transparent text-indigo-700 font-bold focus:outline-none"></select>
+                </div>
+              </div>
+              <div class="relative flex-1 min-h-[300px]">
+                <canvas id="forecastProjectChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Matrix Forecast Table -->
+          <div id="forecastMatrixCard" class="border border-slate-200/80 rounded-2xl overflow-hidden bg-white">
+            <div class="p-4 border-b border-slate-100 bg-slate-50/60 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                  <span>📑</span> ตาราง Matrix คาดการณ์ยอดขาย (โครงการ × กลุ่มสินค้า)
+                </h3>
+                <p class="text-xs text-slate-400 mt-0.5">ปรับหน่วยแสดงผลแยกจากกราฟได้อิสระ</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="inline-flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-xl text-xs font-semibold">
+                  <span class="text-slate-500">หน่วยตาราง:</span>
+                  <select id="matrixUnitDisplayModeSelect" class="bg-transparent text-indigo-700 font-bold focus:outline-none cursor-pointer">
+                    <option value="baht">มูลค่า (บาท)</option>
+                    <option value="unit">ปริมาณ (หน่วยสินค้า)</option>
+                  </select>
+                </div>
+
+                <div class="flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-xl text-xs">
+                  <span class="text-slate-500 font-medium">เดือน:</span>
+                  <select id="matrixMonthSelect" class="bg-transparent text-indigo-700 font-bold focus:outline-none"></select>
+                </div>
+                <input type="text" id="matrixSearchInput" placeholder="ค้นหาโครงการ..."
+                       class="text-xs px-3 py-1.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 bg-white w-40 sm:w-44">
+                <button type="button" onclick="toggleTableFullscreen('forecastMatrixCard', this)" title="ขยายตารางเต็มจอ"
+                        class="inline-flex items-center gap-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold px-2.5 py-1.5 rounded-xl transition-colors">
+                  <span>⛶</span> <span class="hidden sm:inline">เต็มจอ</span>
+                </button>
+                <button onclick="exportForecastMatrixToExcel()" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl shadow-xs transition-all">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                  Export Excel
+                </button>
+              </div>
+            </div>
+            <div class="table-scroll-container overflow-x-auto custom-scrollbar max-h-96 relative">
+              <table class="w-full text-left text-xs border-collapse" id="forecastMatrixTable">
+                <thead class="bg-slate-50 text-slate-600 font-semibold sticky top-0 z-10 border-b border-slate-200" id="matrixTableHead"></thead>
+                <tbody id="matrixTableBody" class="divide-y divide-slate-100 text-slate-700 bg-white"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB PANEL: SITE VISIT (Photos & Weekly Site Reports) -->
+      <div id="tabPanel-sitevisit" class="tab-panel hidden space-y-6">
+        <div id="weeklySiteVisitSection" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+          <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div class="flex items-start gap-2.5">
+              <span class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center text-sm shrink-0 mt-0.5">📸</span>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 class="text-base font-bold text-slate-900">บันทึกรูปภาพและความคืบหน้าหน้างาน (Site Visit)</h2>
+                  <span id="siteVisitStorageBadge" onclick="openCompressExistingPhotosModal()" title="คลิกเพื่อบีบอัดย่อขนาดรูปภาพเดิมใน IndexedDB"
+                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500 border border-slate-200 cursor-pointer">
+                    รูปภาพ 0 รูป (0 KB)
+                  </span>
+                </div>
+                <p class="text-xs text-slate-400 mt-0.5">
+                  แนบรูปถ่ายบันทึกทันที (ย่อขนาด ≤ 100 KB อัตโนมัติ), กด ⭐ ตั้งรูปปกสำหรับ PPTX/HTML หรือสกัดข้อความด้วย AI
+                </p>
+              </div>
+            </div>
+
+            <!-- Consolidated Toolbar -->
+            <div class="flex flex-wrap items-center gap-2">
+              <!-- Multi-Select Month Filter -->
+              <div class="relative">
+                <button id="weeklySectionMonthDropdownBtn" type="button" class="inline-flex items-center gap-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold px-3 py-2 rounded-xl transition-all">
+                  <span>📅</span>
+                  <span id="weeklySectionMonthDropdownLabel">เลือกเดือนทั้งหมด</span>
+                  <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div id="weeklySectionMonthDropdownMenu" class="dropdown-panel hidden absolute left-0 sm:right-0 sm:left-auto mt-2 w-64 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 p-3 space-y-2">
+                  <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+                    <span class="text-xs font-bold text-slate-700">กรองเดือนรายงาน Weekly</span>
+                    <div class="flex gap-2">
+                      <button type="button" onclick="selectAllWeeklyMonths(true)" class="text-[11px] text-sky-600 hover:underline font-medium">เลือกทั้งหมด</button>
+                      <span class="text-slate-300">|</span>
+                      <button type="button" onclick="selectAllWeeklyMonths(false)" class="text-[11px] text-slate-500 hover:underline">ล้างค่า</button>
+                    </div>
+                  </div>
+                  <div id="weeklySectionMonthCheckboxList" class="max-h-52 overflow-y-auto custom-scrollbar space-y-1.5 text-xs text-slate-700"></div>
+                </div>
+              </div>
+
+              <!-- Primary Action: Add Photos Directly -->
+              <label for="weeklyDirectFileInput" class="cursor-pointer inline-flex items-center gap-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-xs transition-all">
+                <span>📷</span> <span>เพิ่มรูปหน้างาน</span>
+              </label>
+              <input type="file" id="weeklyDirectFileInput" accept="image/*" multiple class="hidden" />
+
+              <!-- Manual Entry Button -->
+              <button type="button" onclick="openManualSiteVisitModal()" class="inline-flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold px-3 py-2 rounded-xl transition-all">
+                <span>✍️</span> <span>เพิ่มรายงานเอง</span>
+              </button>
+
+              <!-- Secondary Action: AI Scan -->
+              <button onclick="openSiteVisitModal()" class="inline-flex items-center gap-1.5 bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-xs font-semibold px-3 py-2 rounded-xl transition-all">
+                <span>🤖</span> <span>สแกนด้วย AI</span>
+              </button>
+
+              <!-- Consolidated More Actions Dropdown -->
+              <div class="relative">
+                <button type="button" onclick="toggleWeeklyToolsMenu(event)" class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold px-3.5 py-2 rounded-xl transition-all">
+                  <span>ส่งออก &amp; เครื่องมือ</span>
+                  <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div id="weeklyToolsDropdownMenu" class="dropdown-panel hidden absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 p-2 space-y-1">
+                  <button id="openWeeklySelectExportModalBtn" type="button" onclick="openWeeklySelectExportModal(); closeWeeklyToolsMenu();"
+                          class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-left text-xs font-medium transition-colors">
+                    <span>📋</span> <span>Export Weekly (เลือกงาน + AI)</span>
+                  </button>
+                  <button type="button" onclick="closeWeeklyToolsMenu(); if(typeof openHtmlSlideExportModal==='function'){openHtmlSlideExportModal();}else{alert('ไม่สามารถโหลดไฟล์ html-slide-export.js ได้');}"
+                          class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-teal-50 text-slate-700 hover:text-teal-700 text-left text-xs font-medium transition-colors">
+                    <span>🌐</span> <span>Export Interactive HTML Slides (.html)</span>
+                  </button>
+                  <button type="button" onclick="closeWeeklyToolsMenu(); if(typeof openPptxExportModal==='function'){openPptxExportModal();}else{alert('ไม่สามารถโหลดไฟล์ pptx-export.js ได้ (โปรดตรวจสอบชื่อไฟล์ตัวพิมพ์เล็กทั้งหมดและรีเฟรชหน้าเว็บ)');}"
+                          class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-orange-50 text-slate-700 hover:text-orange-700 text-left text-xs font-medium transition-colors">
+                    <span>📽️</span> <span>Export PowerPoint (.pptx)</span>
+                  </button>
+                  <button type="button" onclick="exportSiteVisitsToExcel(); closeWeeklyToolsMenu();"
+                          class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 text-left text-xs font-medium transition-colors">
+                    <span>📊</span> <span>Export Excel ทั้งหมด</span>
+                  </button>
+                  <button type="button" onclick="copyWeeklySummaryText(); closeWeeklyToolsMenu();"
+                          class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-sky-50 text-slate-700 hover:text-sky-700 text-left text-xs font-medium transition-colors">
+                    <span>💬</span> <span>คัดลอกสรุปส่ง LINE</span>
+                  </button>
+                  <div class="border-t border-slate-100 my-1"></div>
+                  <button type="button" onclick="openCompressExistingPhotosModal(); closeWeeklyToolsMenu();"
+                          class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-amber-50 text-slate-700 hover:text-amber-700 text-left text-xs font-medium transition-colors">
+                    <span>🗜️</span> <span>ย่อขนาดรูปเดิมในเครื่อง</span>
+                  </button>
+                  <button type="button" onclick="clearSiteVisitData(); closeWeeklyToolsMenu();"
+                          class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-rose-50 text-rose-600 text-left text-xs font-medium transition-colors">
+                    <span>🗑️</span> <span>ล้างรายงานทั้งหมด</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="weeklySummaryContainer" class="p-5 space-y-5">
+            <!-- Compact Inline Drag & Drop Zone -->
+            <div id="weeklyInlineDropZone" class="border border-dashed border-sky-300 hover:border-sky-500 bg-sky-50/30 rounded-2xl p-4 text-center cursor-pointer transition-all">
+              <div class="flex items-center justify-center gap-2 text-sky-800 font-semibold text-xs">
+                <span class="text-base">🖼️</span>
+                <span>ลากรูปถ่ายหน้างานมาวางตรงนี้ หรือคลิกเพื่อเพิ่มรูปภาพเข้าโครงการ (ย่อขนาด ≤ 100 KB อัตโนมัติ)</span>
+              </div>
+            </div>
+
+            <!-- Empty State -->
+            <div id="weeklyEmptyState" class="text-center py-10">
+              <span class="text-4xl">📸</span>
+              <p class="text-sm font-semibold text-slate-700 mt-2">ยังไม่มีรูปภาพหรือประวัติการเข้าเยี่ยมหน้างาน</p>
+              <p class="text-xs text-slate-400 mt-1">คลิก "เพิ่มรูปหน้างาน" หรือ "เพิ่มรายงานเอง" ด้านบนเพื่อเริ่มต้น</p>
+            </div>
+
+            <!-- Site Visit Cards Grid -->
+            <div id="weeklyCardsGrid" class="hidden grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Mobile Quick Photo FAB (แสดงเฉพาะหน้าจอมือถือเพื่ออัปโหลดรูปหน้างานได้ทันที) -->
+  <label id="mobileQuickPhotoFab" for="weeklyDirectFileInput"
+         class="md:hidden mobile-fab-btn inline-flex items-center gap-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-4 py-3 rounded-full cursor-pointer transition-transform active:scale-95">
+    <span class="text-base">📷</span>
+    <span>+ รูปหน้างาน</span>
+  </label>
+
+  <!-- Modal 1: Gemini API Key Modal -->
+  <div id="geminiKeyModal" class="fixed inset-0 bg-slate-900/50 modal-backdrop z-[60] hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200/80">
+      <div class="p-5 border-b border-slate-100 flex justify-between items-center">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-base">🔑</span>
+          <h3 class="text-base font-bold text-slate-900">ตั้งค่า Gemini API Key</h3>
+        </div>
+        <button onclick="closeGeminiKeyModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-full hover:bg-slate-100 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1.5">ระบุ Google Gemini API Key:</label>
+          <input type="password" id="geminiApiKeyInput" placeholder="AIzaSy..."
+                 class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500/30 focus:border-purple-400 font-mono text-sm">
+          <p class="text-[11px] text-slate-400 mt-1.5">
+            🔒 คีย์จะถูกจัดเก็บบน <strong>IndexedDB</strong> ในเบราว์เซอร์ของคุณเท่านั้น
           </p>
         </div>
-        <div class="modal-actions">
-          <button class="btn-modal-action btn-finish-confirm" id="btn-modal-finish-confirm" type="button">🏁 จบการวิ่ง</button>
-          <button class="btn-modal-action btn-cancel" id="btn-modal-finish-cancel" type="button">วิ่งต่อ</button>
+        <div id="keyStatusBadge" class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between text-slate-600">
+          <span>สถานะ API Key:</span>
+          <span id="keyStatusText" class="font-bold text-amber-600">ยังไม่ได้ระบุ</span>
+        </div>
+      </div>
+      <div class="p-4 border-t border-slate-100 bg-slate-50/60 flex justify-between gap-2">
+        <button onclick="deleteGeminiApiKey()" class="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold rounded-xl transition-colors">
+          ลบ Key
+        </button>
+        <div class="flex gap-2">
+          <button onclick="closeGeminiKeyModal()" class="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold rounded-xl transition-colors">
+            ยกเลิก
+          </button>
+          <button onclick="saveGeminiApiKey()" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors">
+            บันทึก Key
+          </button>
         </div>
       </div>
     </div>
-
-    <!-- Pocket Mode / Screen Saver Overlay (Upgraded with HR & Boss HP) -->
-    <div class="pocket-overlay" id="pocket-overlay" style="display: none;">
-      <div class="pocket-content">
-        <div class="pocket-lock-icon">🔒</div>
-        <div class="pocket-hero-duo">
-          <div class="pocket-box">
-            <span class="pocket-lbl">ระยะทาง</span>
-            <div class="pocket-metric-val" id="pocket-dist-val">0.00 KM</div>
-          </div>
-          <div class="pocket-box">
-            <span class="pocket-lbl">เพซ</span>
-            <div class="pocket-pace-val" id="pocket-pace-val">--'--"</div>
-          </div>
-        </div>
-        <div class="pocket-metric-sub" id="pocket-time-val">00:00:00</div>
-        <div class="pocket-hr-row" id="pocket-hr-row">
-          <span class="pocket-hr-val">❤️ <strong id="pocket-hr-bpm">--</strong> BPM</span>
-          <span class="pocket-hr-zone" id="pocket-hr-zone">ยังไม่เชื่อมต่อ</span>
-        </div>
-        <div class="pocket-boss-box" id="pocket-boss-box">
-          <div class="pocket-boss-meta">
-            <span id="pocket-boss-name">Gargoyle of the Crypt</span>
-            <span id="pocket-boss-hp-text">2.00 / 2.00 กม.</span>
-          </div>
-          <div class="pocket-boss-track">
-            <div class="pocket-boss-fill" id="pocket-boss-hp-fill" style="width: 100%;"></div>
-          </div>
-        </div>
-        <div class="pocket-unlock-guide">แตะค้างไว้ 1.5 วินาทีเพื่อปลดล็อก</div>
-        <div class="pocket-progress-track">
-          <div class="pocket-progress-fill" id="pocket-unlock-bar"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Audio Coach Settings Modal -->
-    <div class="modal-overlay" id="audio-coach-modal" style="display: none;">
-      <div class="modal-card modal-card-scrollable">
-        <div class="modal-header">
-          <span class="modal-item-icon">🎚️</span>
-          <div class="modal-header-info">
-            <h3 class="modal-item-name">ตั้งค่าเสียงโค้ช (Audio Coach)</h3>
-            <span class="modal-item-rarity" style="color: #38bdf8;">เลือกหมวดเสียงที่ไม่รบกวนเพลงวิ่ง</span>
-          </div>
-        </div>
-        <div class="modal-body coach-settings-body">
-          <label class="coach-toggle-row">
-            <div class="coach-toggle-info">
-              <span class="coach-toggle-title">🔊 เปิดใช้งานเสียงโค้ชทั้งหมด</span>
-              <span class="coach-toggle-sub">สวิตช์หลักเปิด/ปิดเสียงบรรยายภาษาไทย</span>
-            </div>
-            <input type="checkbox" id="coach-toggle-master" class="coach-checkbox" checked>
-          </label>
-          <label class="coach-toggle-row">
-            <div class="coach-toggle-info">
-              <span class="coach-toggle-title">🔔 เสียงเอฟเฟกต์กดปุ่ม & เวทมนตร์ (SFX)</span>
-              <span class="coach-toggle-sub">เสียงสัมผัสโลหะโบราณ, ร่ายเวท, คริติคอล และเปิดหีบสมบัติ</span>
-            </div>
-            <input type="checkbox" id="coach-toggle-sfx" class="coach-checkbox" checked>
-          </label>
-          <div class="char-modal-divider"></div>
-          <label class="coach-toggle-row">
-            <div class="coach-toggle-info">
-              <span class="coach-toggle-title">📍 แจ้งเตือนระยะทางทุก 1 กม.</span>
-              <span class="coach-toggle-sub">บอกระยะทาง เพซเฉลี่ย และเลือดบอสที่เหลือ</span>
-            </div>
-            <input type="checkbox" id="coach-toggle-distance" class="coach-checkbox" checked>
-          </label>
-          <label class="coach-toggle-row">
-            <div class="coach-toggle-info">
-              <span class="coach-toggle-title">❤️ แจ้งเตือนชีพจร HR Zone & Berserk</span>
-              <span class="coach-toggle-sub">เตือนเมื่อเข้า Zone 2, Berserk Zone 3 และอันตราย Zone 5</span>
-            </div>
-            <input type="checkbox" id="coach-toggle-hrzone" class="coach-checkbox" checked>
-          </label>
-          <label class="coach-toggle-row">
-            <div class="coach-toggle-info">
-              <span class="coach-toggle-title">⚔️ เสียงการต่อสู้ บอส & อีเวนต์</span>
-              <span class="coach-toggle-sub">โกบลินเงา, ปะทะมอนสเตอร์ 80 ม., ร่ายเวท/ไม้ตาย, ปราบบอส</span>
-            </div>
-            <input type="checkbox" id="coach-toggle-combat" class="coach-checkbox" checked>
-          </label>
-          <label class="coach-toggle-row">
-            <div class="coach-toggle-info">
-              <span class="coach-toggle-title">🏪 เสียงทั่วไป (ร้านค้า / หีบ / อัปเกรด)</span>
-              <span class="coach-toggle-sub">ปิดส่วนนี้ได้หากต้องการความเงียบตอนจัดการของ</span>
-            </div>
-            <input type="checkbox" id="coach-toggle-ui" class="coach-checkbox" checked>
-          </label>
-        </div>
-        <div class="modal-actions">
-          <button class="btn-modal-action btn-equip" id="btn-coach-test" type="button">🔊 ทดสอบเสียง</button>
-          <button class="btn-modal-action btn-cancel" id="btn-coach-close" type="button">ปิด</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Post-Run RPG Summary Modal -->
-    <div class="modal-overlay" id="run-summary-modal" style="display: none;">
-      <div class="modal-card modal-card-summary modal-card-scrollable">
-        <div class="modal-header">
-          <span class="modal-item-icon">🏆</span>
-          <div class="modal-header-info">
-            <h3 class="modal-item-name">สรุปผลการออกล่า (Hunt Summary)</h3>
-            <span class="modal-item-rarity" id="summary-date-label" style="color: var(--gold-glow);">Session Complete</span>
-          </div>
-        </div>
-        <div class="modal-body summary-body">
-          <div class="summary-hero-grid">
-            <div class="summary-stat-box highlight">
-              <span class="summary-stat-lbl">ระยะทาง</span>
-              <span class="summary-stat-val" id="summary-dist">0.00 กม.</span>
-            </div>
-            <div class="summary-stat-box">
-              <span class="summary-stat-lbl">เพซเฉลี่ย</span>
-              <span class="summary-stat-val" id="summary-pace">--'--"</span>
-            </div>
-            <div class="summary-stat-box">
-              <span class="summary-stat-lbl">เวลาที่ใช้</span>
-              <span class="summary-stat-val" id="summary-time">00:00:00</span>
-            </div>
-            <div class="summary-stat-box">
-              <span class="summary-stat-lbl">แคลอรี</span>
-              <span class="summary-stat-val" id="summary-cal">0 kcal</span>
-            </div>
-          </div>
-
-          <div class="summary-section-box">
-            <div class="summary-section-title">⚔️ ผลงานการล่าในรอบนี้</div>
-            <div class="summary-combat-row">
-              <span>👹 บอส: <strong id="summary-bosses">0</strong></span>
-              <span>🗺️ อสูรแผนที่: <strong id="summary-roaming">0</strong></span>
-              <span>👺 โกบลิน: <strong id="summary-goblins">0</strong></span>
-            </div>
-          </div>
-
-          <div class="summary-section-box">
-            <div class="summary-section-title">🎁 รางวัลและไอเทมที่ได้รับ</div>
-            <div class="summary-loot-chips" id="summary-loot-chips"></div>
-          </div>
-
-          <div class="summary-section-box" id="summary-splits-box" style="display: none;">
-            <div class="summary-section-title">⏱️ สถิติเพซรายกิโลเมตร (KM Splits)</div>
-            <div class="summary-splits-list" id="summary-splits-list"></div>
-          </div>
-        </div>
-        <div class="modal-actions">
-          <button class="btn-modal-action btn-equip" id="btn-summary-gpx" type="button" style="display: none;">🗺️ ส่งออก GPX</button>
-          <button class="btn-modal-action btn-cancel" id="btn-summary-close" type="button">✅ ปิดหน้าต่าง</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Item Action Modal -->
-    <div class="modal-overlay" id="item-modal" style="display: none;">
-      <div class="modal-card modal-card-scrollable">
-        <div class="modal-header">
-          <span class="modal-item-icon" id="modal-item-icon">🗡️</span>
-          <div class="modal-header-info">
-            <h3 class="modal-item-name" id="modal-item-name">ดาบ</h3>
-            <div class="modal-badges-row">
-              <span class="modal-item-rarity" id="modal-item-rarity">Common</span>
-              <span class="modal-item-set" id="modal-item-set">เซ็ตเงามัจจุราช</span>
-            </div>
-          </div>
-        </div>
-        <div class="modal-body">
-          <div class="modal-sockets-row" id="modal-sockets-row" style="display: none;"></div>
-          <p class="modal-stat-line" id="modal-main-stat">+10% ดาเมจ</p>
-          <p class="modal-stat-line modal-sub" id="modal-sub-stat">+3% คริติคอล</p>
-          <p class="modal-stat-line modal-sub" id="modal-sub-stat-2" style="display: none; color: #fda4af;">+15% คริติคอลดาเมจ</p>
-          <p class="modal-stat-line modal-sub" id="modal-cosmic-perk" style="display: none; color: #38bdf8; font-weight: 800;">🌌 พลังจักรวาล: ทะลุเกราะบอส +10%</p>
-          <div class="modal-runeword-desc-box" id="modal-runeword-desc-box" style="display: none;">
-            <span class="modal-runeword-title" id="modal-runeword-title">⚡ พลังคำรูนโบราณ:</span>
-            <p class="modal-runeword-desc" id="modal-runeword-desc"></p>
-          </div>
-          <div class="modal-rw-advisor-box" id="modal-rw-advisor-box" style="display: none;">
-            <span class="modal-rw-advisor-title">📜 คำแนะนำคำรูน (Runeword Advisor):</span>
-            <div class="modal-rw-advisor-list" id="modal-rw-advisor-list"></div>
-          </div>
-          <div class="modal-set-desc-box" id="modal-set-desc-box">
-            <span class="modal-set-title">🔮 คุณสมบัติเซ็ตโบราณ:</span>
-            <p class="modal-set-line" id="modal-set-bonus-2">(2 ชิ้น) โบนัส 2 ชิ้น</p>
-            <p class="modal-set-line" id="modal-set-bonus-4">(4 ชิ้น) โบนัส 4 ชิ้น</p>
-          </div>
-        </div>
-        <div class="modal-actions">
-          <button class="btn-modal-action btn-equip" id="btn-modal-equip" type="button">สวมใส่</button>
-          <button class="btn-modal-action btn-socket" id="btn-modal-socket" type="button" style="display: none;">ฝังรูน</button>
-          <button class="btn-modal-action btn-salvage" id="btn-modal-salvage" type="button">ย่อยเป็นทอง</button>
-          <button class="btn-modal-action btn-cancel" id="btn-modal-cancel" type="button">ปิด</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Rune Socketing Modal -->
-    <div class="modal-overlay" id="socket-modal" style="display: none;">
-      <div class="modal-card modal-card-socket modal-card-scrollable">
-        <div class="modal-header">
-          <span class="modal-item-icon">🔮</span>
-          <div class="modal-header-info">
-            <h3 class="modal-item-name">แท่นฝังหินรูนโบราณ</h3>
-            <span class="modal-item-rarity" style="color: #c084fc;">Socketing & Runewords</span>
-          </div>
-        </div>
-        <div class="modal-body">
-          <div class="socket-target-summary" id="socket-target-summary"></div>
-          <div class="socket-slots-display" id="socket-slots-display"></div>
-          <div class="socket-advisor-box" id="socket-advisor-box" style="display: none;">
-            <span class="socket-advisor-title">⚡ สูตรคำรูนที่รองรับสำหรับชิ้นนี้:</span>
-            <div id="socket-advisor-list" class="socket-advisor-list"></div>
-          </div>
-          <div class="socket-runes-selection">
-            <span class="socket-select-label">เลือกหินรูนจาก Stash เพื่อฝัง:</span>
-            <div class="socket-runes-list" id="socket-runes-list"></div>
-          </div>
-        </div>
-        <div class="modal-actions">
-          <button class="btn-modal-action btn-unsocket" id="btn-modal-unsocket" type="button" style="display: none;">ล้างรูน (ใช้ Hel)</button>
-          <button class="btn-modal-action btn-cancel" id="btn-socket-modal-close" type="button">ปิดแท่นฝัง</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- All Runewords Codex Modal -->
-    <div class="modal-overlay" id="runeword-codex-modal" style="display: none;">
-      <div class="modal-card modal-card-socket modal-card-scrollable">
-        <div class="modal-header">
-          <span class="modal-item-icon">📖</span>
-          <div class="modal-header-info">
-            <h3 class="modal-item-name">คัมภีร์คำรูนโบราณ (9 เซ็ต)</h3>
-            <span class="modal-item-rarity" style="color: #c084fc;">เรียงลำดับหินรูนให้ตรงตามช่องเจาะ</span>
-          </div>
-        </div>
-        <div class="modal-body">
-          <div id="runeword-codex-list" class="rw-codex-list"></div>
-        </div>
-        <div class="modal-actions">
-          <button class="btn-modal-action btn-cancel" id="btn-rw-codex-close" type="button">ปิดคัมภีร์</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Notification Toast -->
-    <div class="game-toast" id="game-toast"></div>
   </div>
 
-  <!-- Scripts (10-File Modular Architecture) -->
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script src="data.js"></script>
-  <script src="monsters-data.js"></script>
-  <script src="magic-engine.js"></script>
-  <script src="map-engine.js"></script>
-  <script src="combat-engine.js"></script>
-  <script src="script.js"></script>
+  <!-- Modal 2: Site Visit Upload & AI Analysis Modal -->
+  <div id="siteVisitModal" class="fixed inset-0 bg-slate-900/50 modal-backdrop z-[60] hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200/80">
+      <div class="p-5 border-b border-slate-100 flex justify-between items-center">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center text-lg">🤖</span>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">วิเคราะห์ภาพรายงานหน้างานด้วย AI</h3>
+            <p class="text-xs text-slate-400">สังเคราะห์ข้อมูลทุกภาพรวมเป็น 1 รายงาน (บีบอัดภาพ ≤ 100 KB)</p>
+          </div>
+        </div>
+        <button onclick="closeSiteVisitModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-full hover:bg-slate-100 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 custom-scrollbar text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1.5">เลือกโครงการเป้าหมาย (หากไม่เลือก AI จะระบุจากภาพ):</label>
+          <select id="modalSiteProjectSelect" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500/30 bg-white">
+            <option value="auto">🤖 ให้อ่านและระบุอัตโนมัติจากภาพ</option>
+          </select>
+        </div>
+
+        <div id="siteVisitDropZone" class="border-2 border-dashed border-sky-300 hover:border-sky-500 bg-sky-50/30 rounded-2xl p-6 text-center cursor-pointer transition-all">
+          <span class="text-3xl">🖼️</span>
+          <p class="text-xs font-semibold text-slate-700 mt-2">ลากรูปภาพมาวางที่นี่ หรือคลิกเพื่อเลือกภาพ (เลือกได้หลายรูป)</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">รองรับ PNG, JPG, JPEG (ย่อขนาด ≤ 100 KB อัตโนมัติ)</p>
+          <input type="file" id="siteVisitFileInput" accept="image/*" multiple class="hidden">
+        </div>
+
+        <div id="selectedImagesPreviewContainer" class="hidden space-y-2">
+          <div class="flex justify-between items-center font-semibold text-slate-600">
+            <span>รูปภาพที่เลือก (<span id="selectedImagesCount">0</span> รูป):</span>
+            <button onclick="clearSelectedSiteImages()" class="text-rose-600 hover:underline text-[11px]">ล้างภาพทั้งหมด</button>
+          </div>
+          <div id="siteImagesThumbnailGrid" class="grid grid-cols-4 gap-2 max-h-36 overflow-y-auto custom-scrollbar p-1"></div>
+        </div>
+
+        <div id="aiProcessProgressBar" class="hidden p-4 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 space-y-2">
+          <div class="flex justify-between items-center font-semibold">
+            <span id="aiProcessStatusText" class="flex items-center gap-1.5">
+              <svg class="animate-spin h-4 w-4 text-sky-600" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
+              กำลังวิเคราะห์ด้วย gemini-3.5-flash-lite...
+            </span>
+            <span id="aiProcessPercent">0%</span>
+          </div>
+          <div class="w-full bg-sky-200 rounded-full h-1.5 overflow-hidden">
+            <div id="aiProcessProgressFill" class="bg-sky-600 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-100 bg-slate-50/60 flex justify-end gap-2">
+        <button onclick="closeSiteVisitModal()" class="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold rounded-xl transition-colors">
+          ยกเลิก
+        </button>
+        <button id="startAiAnalysisBtn" onclick="processSiteVisitImagesWithAI()" class="px-5 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors flex items-center gap-1.5">
+          <span>🚀</span> เริ่มวิเคราะห์ด้วย AI
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Cross-sell List Modal -->
+  <div id="crossSellModal" class="fixed inset-0 bg-slate-900/50 modal-backdrop z-[60] hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[85vh] flex flex-col overflow-hidden border border-slate-200/80">
+      <div class="p-5 border-b border-slate-100 flex justify-between items-start">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="bg-amber-100 text-amber-800 text-[11px] px-2.5 py-0.5 rounded-full font-semibold">Cross-sell Projects</span>
+            <span class="text-xs text-slate-400" id="crossSellModalCount">0 โครงการ</span>
+          </div>
+          <h3 class="text-lg font-bold text-slate-900 mt-1.5">รายชื่อโครงการที่มียอดซื้อจริง (Actual) มากกว่า 1 สินค้า</h3>
+          <p class="text-xs text-slate-400">คลิกที่ชื่อโครงการเพื่อดูรายละเอียดยอดเงินและสินค้าทั้งหมด</p>
+        </div>
+        <button onclick="closeCrossSellModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-full hover:bg-slate-100 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center gap-3">
+        <input type="text" id="crossSellSearchInput" placeholder="ค้นหาชื่อโครงการ หรือ สินค้าที่ซื้อ..." class="text-xs px-3.5 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 bg-white w-full sm:w-72">
+        <button onclick="exportCrossSellToExcel()" class="inline-flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-xs transition-all whitespace-nowrap">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          Export Excel
+        </button>
+      </div>
+      <div class="overflow-y-auto p-4 custom-scrollbar flex-1">
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-4">ชื่อโครงการ / รหัส</th>
+                <th class="py-3 px-3 text-center">จำนวนสินค้าที่ซื้อ</th>
+                <th class="py-3 px-4">กลุ่มสินค้าที่มียอด Actual (Col E)</th>
+                <th class="py-3 px-4 text-right">ยอดซื้อจริงรวม</th>
+              </tr>
+            </thead>
+            <tbody id="crossSellTableBody" class="divide-y divide-slate-100 text-slate-700 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="p-3.5 border-t border-slate-100 bg-slate-50/60 flex justify-end">
+        <button onclick="closeCrossSellModal()" class="px-5 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold rounded-xl transition-colors">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Project Details Modal -->
+  <div id="projectModal" class="fixed inset-0 bg-slate-900/50 modal-backdrop z-[60] hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200/80">
+      <div class="p-5 border-b border-slate-100 flex justify-between items-start">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="bg-indigo-50 text-indigo-700 font-mono text-xs px-2.5 py-0.5 rounded-lg font-semibold" id="modalProjectId">-</span>
+            <span class="text-xs text-slate-400">รายละเอียดสินค้าในโครงการ</span>
+          </div>
+          <h3 class="text-lg font-bold text-slate-900 mt-1" id="modalProjectName">-</h3>
+        </div>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-full hover:bg-slate-100 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="grid grid-cols-3 gap-3 p-4 bg-slate-50/70 border-b border-slate-100 text-center">
+        <div class="bg-white p-3 rounded-xl border border-slate-200/70">
+          <div class="text-[11px] text-slate-500 font-medium" id="modalRoppLabel">ยอดโอกาสรวม (Ropp)</div>
+          <div class="text-base font-bold text-blue-600 mt-0.5 tabular-nums" id="modalTotalRopp">0.00</div>
+        </div>
+        <div class="bg-white p-3 rounded-xl border border-slate-200/70">
+          <div class="text-[11px] text-slate-500 font-medium" id="modalActLabel">ยอดขายจริงรวม (Act)</div>
+          <div class="text-base font-bold text-emerald-600 mt-0.5 tabular-nums" id="modalTotalAct">0.00</div>
+        </div>
+        <div class="bg-white p-3 rounded-xl border border-slate-200/70">
+          <div class="text-[11px] text-slate-500 font-medium">อัตราความสำเร็จ</div>
+          <div class="text-base font-bold text-indigo-600 mt-0.5 tabular-nums" id="modalRealizeRate">0%</div>
+        </div>
+      </div>
+      <div class="overflow-y-auto p-5 custom-scrollbar flex-1">
+        <div class="flex justify-between items-center mb-3">
+          <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider">รายการกลุ่มสินค้าทั้งหมดในโครงการ (Column E)</h4>
+          <button onclick="exportModalProductsToExcel()" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold px-3 py-1.5 rounded-xl shadow-xs transition-all">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            Export รายการสินค้านี้ (.xlsx)
+          </button>
+        </div>
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-4">กลุ่มสินค้า (Col E)</th>
+                <th class="py-3 px-3 text-right">ราคา/หน่วย (บาท)</th>
+                <th class="py-3 px-3 text-right">ปริมาณ Opp (Unit)</th>
+                <th class="py-3 px-3 text-right">ปริมาณ Act (Unit)</th>
+                <th class="py-3 px-4 text-right">มูลค่า Ropp (บาท)</th>
+                <th class="py-3 px-4 text-right">มูลค่า Act (บาท)</th>
+                <th class="py-3 px-4 text-center">สถานะสินค้า</th>
+              </tr>
+            </thead>
+            <tbody id="modalProductTableBody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="p-3.5 border-t border-slate-100 bg-slate-50/60 flex justify-end">
+        <button onclick="closeModal()" class="px-5 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold rounded-xl transition-colors">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 5: Lightbox -->
+  <div id="imageLightboxModal" class="fixed inset-0 bg-slate-950/85 modal-backdrop z-[60] hidden flex items-center justify-center p-4">
+    <div class="relative max-w-4xl max-h-[90vh] flex flex-col items-center">
+      <button onclick="closeImageLightbox()" class="absolute -top-10 right-0 text-white hover:text-slate-300 bg-slate-800/70 p-2 rounded-full focus:outline-none">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+      <img id="lightboxImage" src="" alt="Site Visit Photo" class="max-w-full max-h-[80vh] rounded-2xl object-contain shadow-2xl">
+      <div id="lightboxCaption" class="mt-2.5 text-xs text-slate-300 font-medium text-center"></div>
+    </div>
+  </div>
+
+  <!-- Modal 6: Edit / Manual Add Site Visit Modal -->
+  <div id="editSiteVisitModal" class="fixed inset-0 bg-slate-900/50 modal-backdrop z-[60] hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200/80">
+      <div class="p-5 border-b border-slate-100 flex justify-between items-center">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg">✏️</span>
+          <div>
+            <h3 id="editSiteVisitModalTitle" class="text-base font-bold text-slate-900">แก้ไขข้อมูลรายงานหน้างาน</h3>
+            <p id="editSiteVisitModalSubtitle" class="text-xs text-slate-400">ปรับแต่งข้อความ ความคืบหน้า และแผนงานได้โดยตรง</p>
+          </div>
+        </div>
+        <button onclick="closeEditSiteVisitModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-full hover:bg-slate-100 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 custom-scrollbar text-xs">
+        <input type="hidden" id="editVisitId">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">ชื่อโครงการ:</label>
+            <input type="text" id="editProjectName" placeholder="เช่น MKS บางนา" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 font-medium">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">รหัสโครงการ:</label>
+            <input type="text" id="editProjectId" placeholder="เช่น P000..." class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 font-mono">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">ผู้รับเหมา:</label>
+            <input type="text" id="editContractor" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">วันที่เข้าตรวจ:</label>
+            <input type="text" id="editVisitDate" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">ระดับความเสี่ยง:</label>
+            <select id="editRiskLevel" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 bg-white font-medium">
+              <option value="Low">ปกติ (Low Risk)</option>
+              <option value="Medium">เฝ้าระวัง (Medium Risk)</option>
+              <option value="High">วิกฤต (High Risk)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">ความคืบหน้า &amp; การใช้งานสินค้า:</label>
+          <textarea id="editSiteProgress" rows="3" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 leading-relaxed"></textarea>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">แผนเรียกสินค้า (Material Forecast):</label>
+          <textarea id="editMaterialForecast" rows="2" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 leading-relaxed"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">ปัญหา / ความเสี่ยง:</label>
+            <textarea id="editIssuesAndRisks" rows="2" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 leading-relaxed"></textarea>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">สิ่งที่ต้องติดตามสัปดาห์หน้า:</label>
+            <textarea id="editNextWeekActions" rows="2" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 leading-relaxed"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-100 bg-slate-50/60 flex justify-end gap-2">
+        <button onclick="closeEditSiteVisitModal()" class="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold rounded-xl transition-colors">
+          ยกเลิก
+        </button>
+        <button id="saveEditSiteVisitBtn" onclick="saveEditSiteVisit()" class="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors flex items-center gap-1.5">
+          <span>💾</span> บันทึกการแก้ไข
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 7: Merge Projects Modal -->
+  <div id="mergeProjectsModal" class="fixed inset-0 bg-slate-900/50 modal-backdrop z-[60] hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200/80">
+      <div class="p-5 border-b border-slate-100 flex justify-between items-center">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center text-lg">🔗</span>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">รวมข้อมูลโครงการ (เฉพาะ Actual และ Site Visit)</h3>
+            <p class="text-xs text-slate-400">เลือกโครงการหลักและโครงการรองที่จะนำยอด Actual และรายงานหน้างานมารวม</p>
+          </div>
+        </div>
+        <button onclick="closeMergeProjectsModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-full hover:bg-slate-100 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 custom-scrollbar text-xs">
+        <div class="p-3 rounded-xl bg-teal-50/60 border border-teal-200/70 text-teal-900 text-[11px] leading-relaxed">
+          ℹ️ <strong>ขอบเขตการรวมข้อมูล:</strong> ระบบจะย้ายเฉพาะ <strong>ยอดขายจริง (Actual ทั้งจากไฟล์หลักและ Dealer)</strong> และ <strong>รายงาน/รูปภาพหน้างาน (Site Visit)</strong> จากโครงการรองไปรวมไว้ที่โครงการหลัก โดย <strong>ไม่นำยอดโอกาส (Ropp / Forecast)</strong> มารวมด้วย
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1.5">1. เลือกโครงการหลัก (Main Project):</label>
+          <select id="mergeMainProjectSelect" onchange="renderMergeSourceProjectsList()" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30 bg-white font-semibold text-teal-900">
+            <option value="">-- กรุณาเลือกโครงการหลัก --</option>
+          </select>
+        </div>
+
+        <div>
+          <div class="flex justify-between items-center mb-1.5">
+            <label class="font-bold text-slate-700">2. เลือกโครงการรองที่จะนำมารวม (เลือกได้มากกว่า 1):</label>
+            <input type="text" id="mergeSourceSearchInput" oninput="renderMergeSourceProjectsList()" placeholder="ค้นหาโครงการรอง..." class="px-3 py-1 border border-slate-200 rounded-lg text-[11px] focus:outline-none focus:ring-1 focus:ring-teal-500 w-44">
+          </div>
+          <div id="mergeSourceProjectsList" class="max-h-44 overflow-y-auto custom-scrollbar border border-slate-200 rounded-xl p-2 space-y-1 bg-slate-50/50">
+            <div class="text-slate-400 text-center py-4">กรุณาอัปโหลดไฟล์ยอดขายและเลือกโครงการหลักก่อน</div>
+          </div>
+        </div>
+
+        <div class="flex justify-end">
+          <button type="button" onclick="confirmMergeProjects()" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors flex items-center gap-1.5">
+            <span>🔗</span> บันทึกการรวมข้อมูลเข้าโครงการหลัก
+          </button>
+        </div>
+
+        <div class="border-t border-slate-100 pt-4 space-y-2">
+          <div class="flex justify-between items-center">
+            <h4 class="font-bold text-slate-700">รายการจับคู่รวมโครงการที่ใช้งานอยู่:</h4>
+            <button type="button" onclick="clearAllMergeRules()" class="text-[11px] text-rose-600 hover:underline">ล้างการรวมทั้งหมด</button>
+          </div>
+          <div id="activeMergeRulesContainer" class="space-y-2 max-h-40 overflow-y-auto custom-scrollbar">
+            <div class="text-slate-400 text-center py-3 bg-slate-50 rounded-xl border border-slate-100">ยังไม่มีการตั้งค่าการรวมโครงการ</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-100 bg-slate-50/60 flex justify-end">
+        <button onclick="closeMergeProjectsModal()" class="px-5 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold rounded-xl transition-colors">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 8: Backup JSON Modal -->
+  <div id="backupJsonModal" class="fixed inset-0 bg-slate-900/50 modal-backdrop z-[60] hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200/80">
+      <div class="p-5 border-b border-slate-100 flex justify-between items-center">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center text-base">💾</span>
+          <h3 class="text-base font-bold text-slate-900">สำรองข้อมูล (Backup JSON)</h3>
+        </div>
+        <button onclick="closeBackupJsonModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-full hover:bg-slate-100 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-3.5 text-xs">
+        <p class="text-slate-500 leading-relaxed">
+          เลือกหมวดข้อมูลจาก <strong>IndexedDB</strong> ที่ต้องการส่งออกเป็นไฟล์ <code>.json</code> เพื่อสำรองและกู้คืนเฉพาะส่วนได้ทันที
+        </p>
+        <div class="flex justify-between items-center pb-1 border-b border-slate-100">
+          <span class="font-bold text-slate-700">เลือกหมวดข้อมูลที่ต้องการ Backup:</span>
+          <div class="flex gap-2">
+            <button type="button" onclick="toggleAllBackupCategories(true)" class="text-[11px] text-indigo-600 hover:underline font-medium">เลือกทั้งหมด</button>
+            <span class="text-slate-300">|</span>
+            <button type="button" onclick="toggleAllBackupCategories(false)" class="text-[11px] text-slate-500 hover:underline">ล้างการเลือก</button>
+          </div>
+        </div>
+        <div id="backupCategoriesContainer" class="space-y-2 max-h-64 overflow-y-auto custom-scrollbar pr-0.5">
+          <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100/80 border border-slate-200/70 cursor-pointer transition-colors">
+            <div class="flex items-center gap-2.5">
+              <input type="checkbox" id="backupCatSales" class="backup-cat-checkbox rounded text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5">
+              <span class="font-medium text-slate-800">📊 ไฟล์ยอดขายหลัก (Sales CSV)</span>
+            </div>
+            <span id="backupStatSales" class="text-[11px] font-bold text-slate-400">กำลังตรวจ...</span>
+          </label>
+          <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100/80 border border-slate-200/70 cursor-pointer transition-colors">
+            <div class="flex items-center gap-2.5">
+              <input type="checkbox" id="backupCatDealer" class="backup-cat-checkbox rounded text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5">
+              <span class="font-medium text-slate-800">🏬 ไฟล์ผู้แทนจำหน่าย (Dealer CSV)</span>
+            </div>
+            <span id="backupStatDealer" class="text-[11px] font-bold text-slate-400">กำลังตรวจ...</span>
+          </label>
+          <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100/80 border border-slate-200/70 cursor-pointer transition-colors">
+            <div class="flex items-center gap-2.5">
+              <input type="checkbox" id="backupCatPrice" class="backup-cat-checkbox rounded text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5">
+              <span class="font-medium text-slate-800">🏷️ ตารางราคาต่อหน่วย (Price CSV)</span>
+            </div>
+            <span id="backupStatPrice" class="text-[11px] font-bold text-slate-400">กำลังตรวจ...</span>
+          </label>
+          <label class="flex items-center justify-between p-2.5 rounded-xl bg-sky-50/50 hover:bg-sky-50 border border-sky-200/70 cursor-pointer transition-colors">
+            <div class="flex items-center gap-2.5">
+              <input type="checkbox" id="backupCatSiteVisits" class="backup-cat-checkbox rounded text-sky-600 focus:ring-sky-500 w-3.5 h-3.5">
+              <span class="font-medium text-sky-950">📸 รายงานและรูปภาพ Site Visit</span>
+            </div>
+            <span id="backupStatSiteVisits" class="text-[11px] font-bold text-sky-700">กำลังตรวจ...</span>
+          </label>
+          <label class="flex items-center justify-between p-2.5 rounded-xl bg-teal-50/50 hover:bg-teal-50 border border-teal-200/70 cursor-pointer transition-colors">
+            <div class="flex items-center gap-2.5">
+              <input type="checkbox" id="backupCatMergeRules" class="backup-cat-checkbox rounded text-teal-600 focus:ring-teal-500 w-3.5 h-3.5">
+              <span class="font-medium text-teal-950">🔗 กฎการรวมข้อมูลโครงการ</span>
+            </div>
+            <span id="backupStatMergeRules" class="text-[11px] font-bold text-teal-700">กำลังตรวจ...</span>
+          </label>
+          <label class="flex items-center justify-between p-2.5 rounded-xl bg-emerald-50/50 hover:bg-emerald-50 border border-emerald-200/70 cursor-pointer transition-colors">
+            <div class="flex items-center gap-2.5">
+              <input type="checkbox" id="backupCatProjectLocations" class="backup-cat-checkbox rounded text-emerald-600 focus:ring-emerald-500 w-3.5 h-3.5">
+              <span class="font-medium text-emerald-950">📍 พิกัดแผนที่โครงการ (Project Locations)</span>
+            </div>
+            <span id="backupStatProjectLocations" class="text-[11px] font-bold text-emerald-700">กำลังตรวจ...</span>
+          </label>
+          <label class="flex items-center justify-between p-2.5 rounded-xl bg-purple-50/40 hover:bg-purple-50 border border-purple-200/70 cursor-pointer transition-colors">
+            <div class="flex items-center gap-2.5">
+              <input type="checkbox" id="backupCatApiKey" class="rounded text-purple-600 focus:ring-purple-500 w-3.5 h-3.5">
+              <span class="font-medium text-purple-950">🔑 Gemini API Key</span>
+            </div>
+            <span id="backupStatApiKey" class="text-[11px] font-bold text-slate-400">กำลังตรวจ...</span>
+          </label>
+        </div>
+      </div>
+      <div class="p-4 border-t border-slate-100 bg-slate-50/60 flex justify-end gap-2">
+        <button onclick="closeBackupJsonModal()" class="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold rounded-xl transition-colors">
+          ยกเลิก
+        </button>
+        <button onclick="executeBackupJsonDownload()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors flex items-center gap-1.5">
+          <span>💾</span> ดาวน์โหลดไฟล์ Backup (.json)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 9: Weekly Site Update Select & Export Excel Modal -->
+  <div id="weeklySelectExportModal" class="fixed inset-0 bg-slate-900/50 modal-backdrop z-[60] hidden flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200/80">
+      <div class="p-4 sm:p-5 border-b border-slate-100 flex justify-between items-center shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg">📋</span>
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">Export รายงาน Updated Site Weekly (.xlsx)</h3>
+            <p class="text-[11px] sm:text-xs text-slate-400">สรุปด้วย AI หรือเลือกงานเพิ่มลง "ตารางเตรียม Export" เพื่อรวมส่งออกเป็น Excel 3 คอลัมน์</p>
+          </div>
+        </div>
+        <button onclick="closeWeeklySelectExportModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-full hover:bg-slate-100 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 custom-scrollbar text-xs flex-1">
+        <div class="space-y-2.5">
+          <div class="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-2 pb-2 border-b border-slate-100">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-bold text-slate-800">1. เลือกงานที่ต้องการ:</span>
+              <input type="text" id="weeklyExportSearchInput" oninput="renderWeeklyExportItemsList()" placeholder="ค้นหาชื่อโครงการ, วันที่ หรือข้อความ..."
+                     class="text-xs px-3 py-1.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400/30 bg-white w-full sm:w-52">
+
+              <div class="relative">
+                <button id="weeklyModalMonthDropdownBtn" type="button" class="inline-flex items-center gap-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold px-2.5 py-1.5 rounded-xl transition-all">
+                  <span>📅</span>
+                  <span id="weeklyModalMonthDropdownLabel">เลือกเดือนทั้งหมด</span>
+                  <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div id="weeklyModalMonthDropdownMenu" class="dropdown-panel hidden absolute left-0 mt-2 w-60 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 p-3 space-y-2">
+                  <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+                    <span class="text-xs font-bold text-slate-700">เลือกเดือน (1 หรือหลายเดือน)</span>
+                    <div class="flex gap-2">
+                      <button type="button" onclick="selectAllWeeklyMonths(true)" class="text-[11px] text-sky-600 hover:underline font-medium">เลือกทั้งหมด</button>
+                      <span class="text-slate-300">|</span>
+                      <button type="button" onclick="selectAllWeeklyMonths(false)" class="text-[11px] text-slate-500 hover:underline">ล้างค่า</button>
+                    </div>
+                  </div>
+                  <div id="weeklyModalMonthCheckboxList" class="max-h-48 overflow-y-auto custom-scrollbar space-y-1.5 text-xs text-slate-700"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between sm:justify-end gap-2">
+              <span id="weeklyExportSelectedCount" class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full">เลือก 0 รายการ</span>
+              <button type="button" onclick="toggleAllWeeklyExportItems(true)" class="text-[11px] text-indigo-600 hover:underline font-semibold">เลือกทั้งหมด</button>
+              <span class="text-slate-300">|</span>
+              <button type="button" onclick="toggleAllWeeklyExportItems(false)" class="text-[11px] text-slate-500 hover:underline">ล้างการเลือก</button>
+            </div>
+          </div>
+
+          <div id="weeklyExportItemsList" class="space-y-2 max-h-48 overflow-y-auto custom-scrollbar pr-0.5">
+            <div class="text-slate-400 text-center py-6">กำลังโหลดรายการรายงานหน้างาน...</div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button id="aiSummarizeWeeklyBtn" type="button" onclick="summarizeSelectedWeeklyWithAI('single')" class="px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors flex items-center gap-1.5">
+              <span>🤖</span> <span>ให้ AI สรุปรวมเป็น 1 แถว</span>
+            </button>
+            <button id="aiSummarizeByProjectBtn" type="button" onclick="summarizeSelectedWeeklyWithAI('by_project')" class="px-3.5 py-1.5 bg-fuchsia-600 hover:bg-fuchsia-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors flex items-center gap-1.5">
+              <span>🏢</span> <span>ให้ AI สรุปแยกตามรายโครงการ</span>
+            </button>
+            <button type="button" onclick="addSelectedItemsRawToStaging()" class="px-3.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors flex items-center gap-1.5">
+              <span>➕</span> <span>เพิ่มงานที่เลือกลงตาราง (แยกแถว)</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="weeklyAiSummaryPreviewBox" class="hidden p-4 rounded-2xl bg-purple-50/70 border border-purple-200 space-y-3">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <span class="font-bold text-purple-950 flex items-center gap-1.5">
+              <span>✨</span> <span id="weeklyAiPreviewTitle">ผลสรุปจาก AI (gemini-3.8-flash) — แก้ไขข้อความก่อนเพิ่มลงตารางได้</span>
+            </span>
+            <button type="button" onclick="hideWeeklyAiSummaryPreview()" class="text-[11px] text-slate-500 hover:text-rose-600 hover:underline">ปิดกล่องสรุป AI</button>
+          </div>
+          <div id="aiWeeklyPreviewRowsContainer" class="space-y-3 max-h-56 overflow-y-auto custom-scrollbar pr-1"></div>
+          <div class="flex justify-end pt-1 border-t border-purple-200/70">
+            <button type="button" onclick="commitAiPreviewToStaging()" class="px-4 py-2 bg-purple-700 hover:bg-purple-800 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors flex items-center gap-1.5">
+              <span>✅</span> <span>เพิ่มผลสรุป AI นี้ลงตารางเตรียม Export</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="weeklyStagingSection" class="border border-emerald-200/80 rounded-2xl overflow-hidden bg-emerald-50/20">
+          <div class="px-4 py-2.5 bg-emerald-50/60 border-b border-emerald-200/70 flex flex-wrap justify-between items-center gap-2">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-emerald-950">2. ตารางเตรียม Export:</span>
+              <span id="weeklyStagingCountBadge" class="bg-emerald-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">0 แถว</span>
+            </div>
+            <button type="button" onclick="clearWeeklyStagingTable()" class="text-[11px] text-rose-600 hover:underline font-semibold">ล้างตารางทั้งหมด</button>
+          </div>
+          <div class="overflow-x-auto custom-scrollbar max-h-56 bg-white">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200 sticky top-0 z-10">
+                <tr>
+                  <th class="py-2 px-3 w-1/4">1. ชื่อโครงการ</th>
+                  <th class="py-2 px-3 w-1/3">2. สรุปการทำงานอาทิตย์ที่ผ่านมา</th>
+                  <th class="py-2 px-3 w-1/3">3. แผนงานที่จะต้องทำต่อในสัปดาห์ต่อไป</th>
+                  <th class="py-2 px-2 text-center w-14">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="weeklyStagingTableBody" class="divide-y divide-slate-100">
+                <tr>
+                  <td colspan="4" class="py-6 text-center text-slate-400">ยังไม่มีรายการในตารางเตรียม Export — เลือกงานด้านบนแล้วกดปุ่มสรุปด้วย AI หรือเพิ่มงานลงตารางได้เลย</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3.5 sm:p-4 border-t border-slate-100 bg-slate-50/60 flex flex-wrap justify-between items-center gap-2 shrink-0">
+        <span id="weeklyFooterReadyHint" class="text-[11px] text-slate-600 font-medium">
+          พร้อมส่งออก Excel 3 คอลัมน์: <strong class="text-emerald-700">0 แถว</strong>
+        </span>
+        <div class="flex items-center gap-2 ml-auto">
+          <button onclick="closeWeeklySelectExportModal()" class="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold rounded-xl transition-colors">
+            ปิดหน้าต่าง
+          </button>
+          <button id="mainExportWeeklyExcelBtn" type="button" onclick="executeWeeklyStagingExcelExport()" class="px-4 sm:px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors flex items-center gap-1.5">
+            <span>📥</span> <span>Export Excel ทั้งหมด (<span id="weeklyFooterExportCount">0</span> แถว)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 10: PowerPoint & Interactive HTML Slides Export Modal -->
+  <div id="pptxExportModal" onclick="if(event.target === this) closePptxExportModal()" class="fixed inset-0 bg-slate-900/50 modal-backdrop z-[60] hidden flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200/80">
+      <div class="p-4 sm:p-5 border-b border-slate-100 flex justify-between items-center shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center text-lg">📽️</span>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">ส่งออกสไลด์สรุปรายงาน (.html Interactive / .pptx)</h3>
+            <p class="text-xs text-slate-400">เลือกโครงการและตัวเลือกสรุป AI เพื่อสร้างไฟล์สไลด์ Interactive HTML หรือ PowerPoint</p>
+          </div>
+        </div>
+        <button onclick="closePptxExportModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-full hover:bg-slate-100 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 custom-scrollbar text-xs flex-1">
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+          <div class="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-2">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-slate-800">1. เลือกโครงการที่ต้องการ Export:</span>
+              <span id="pptxSelectedProjectsCountBadge" class="bg-orange-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">เลือก 0 โครงการ</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="toggleAllPptxProjects(true)" class="text-[11px] text-orange-700 hover:underline font-semibold">เลือกทั้งหมด</button>
+              <span class="text-slate-300">|</span>
+              <button type="button" onclick="toggleAllPptxProjects(false)" class="text-[11px] text-slate-500 hover:underline">ล้างการเลือก</button>
+            </div>
+          </div>
+
+          <input type="text" id="pptxProjectSearchInput" oninput="renderPptxProjectCheckboxes()"
+                 placeholder="ค้นหาชื่อโครงการ หรือ รหัสโครงการ..."
+                 class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-400/30">
+
+          <div id="pptxProjectCheckboxList" class="max-h-40 overflow-y-auto custom-scrollbar bg-white border border-slate-200/70 rounded-xl p-2 space-y-1">
+            <div class="text-slate-400 text-center py-4">กำลังโหลดรายการโครงการ...</div>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-1.5">
+          <div class="flex justify-between items-start gap-2">
+            <span class="text-slate-500 font-medium shrink-0">ขอบเขตโครงการที่เลือก:</span>
+            <span id="pptxScopeProjectLabel" class="font-bold text-indigo-700 text-right">โครงการทั้งหมด</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-500 font-medium">หมวด 1 — ข้อมูล Site Report:</span>
+            <span id="pptxPreviewSiteCount" class="font-bold text-sky-700">0 รายการ</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-500 font-medium">หมวด 2 — กราฟ, ตารางคาดการณ์ และ KPI:</span>
+            <span id="pptxPreviewChartCount" class="font-bold text-emerald-700">KPI + 0 กราฟวิเคราะห์</span>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="p-3.5 rounded-2xl bg-sky-50/50 border border-sky-200/70">
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <input type="checkbox" id="pptxIncludeSiteOnePageSummaryCheckbox" checked onchange="updatePptxExportPreviewStats()"
+                     class="mt-0.5 rounded text-sky-600 focus:ring-sky-500 w-4 h-4 shrink-0">
+              <div class="space-y-0.5">
+                <div class="font-bold text-sky-950">📄 เพิ่มหน้าสรุปรวม Site Visit ทั้งหมดเป็น One Page (+1 สไลด์)</div>
+                <p class="text-[11px] text-sky-800/80 leading-relaxed">
+                  แทรกหน้าสรุปภาพรวม Site Visit ทุกโครงการที่เลือกไว้ใน 1 หน้าสไลด์ก่อนเข้าสู่หน้ารายละเอียด (ดึงรูปปก ⭐ ขึ้นก่อนอัตโนมัติ)
+                </p>
+              </div>
+            </label>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-purple-50/50 border border-purple-200/70">
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <input type="checkbox" id="pptxAiSummarizeSiteReportCheckbox" onchange="updatePptxExportPreviewStats()"
+                     class="mt-0.5 rounded text-purple-600 focus:ring-purple-500 w-4 h-4 shrink-0">
+              <div class="space-y-0.5">
+                <div class="font-bold text-purple-950">✨ ให้ AI สรุปรวม Site Report รายโครงการ (1 โครงการ = 1 สไลด์)</div>
+                <p class="text-[11px] text-purple-800/80 leading-relaxed">
+                  ใช้โมเดล <strong>gemini-3.8-flash</strong> สังเคราะห์รวมรายงานหลายสัปดาห์เป็น 1 หน้าสไลด์ (ไม่แก้ไขข้อมูลต้นฉบับในแอป)
+                </p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- โซน 2A: สร้างสไลด์สรุปเป็นไฟล์ Interactive HTML (.html) -->
+        <div class="p-3.5 rounded-2xl bg-teal-50/60 border border-teal-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-teal-950 text-xs flex items-center gap-1.5">
+              <span>🌐</span> <span>2A. สร้างสไลด์สรุปเป็นไฟล์ Interactive HTML (.html):</span>
+            </span>
+            <span class="bg-teal-600 text-white text-[10px] px-2 py-0.5 rounded-full font-bold">Interactive</span>
+          </div>
+          <p class="text-[11px] text-teal-800/90 leading-relaxed">
+            เปิดดูผ่านเบราว์เซอร์ได้ทันที กราฟชี้ดูตัวเลข/ซ่อนข้อมูลได้ ตารางค้นหาและเรียงลำดับได้ พร้อมปุ่มซูมรูปภาพหน้างานและสารบัญข้ามสไลด์
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <button id="exportInteractiveHtmlMainBtn" type="button" onclick="executeInteractiveHtmlSlideExport('combined')"
+                    class="pptx-export-action-btn p-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-left transition-all shadow-xs">
+              <div class="font-bold text-xs flex items-center gap-1"><span>🌐</span> รวมทั้ง 2 ส่วน (.html)</div>
+              <div class="text-[10px] text-teal-100 mt-0.5">KPI + กราฟ + Matrix + Site</div>
+            </button>
+            <button type="button" onclick="executeInteractiveHtmlSlideExport('site_only')"
+                    class="pptx-export-action-btn p-2.5 rounded-xl bg-white hover:bg-teal-50 text-teal-900 border border-teal-300 text-left transition-all">
+              <div class="font-bold text-xs flex items-center gap-1"><span>📸</span> เฉพาะ Site Report</div>
+              <div class="text-[10px] text-teal-700 mt-0.5">One-Page + รูปซูมขยายได้</div>
+            </button>
+            <button type="button" onclick="executeInteractiveHtmlSlideExport('charts_only')"
+                    class="pptx-export-action-btn p-2.5 rounded-xl bg-white hover:bg-teal-50 text-teal-900 border border-teal-300 text-left transition-all">
+              <div class="font-bold text-xs flex items-center gap-1"><span>📊</span> เฉพาะกราฟ &amp; KPI</div>
+              <div class="text-[10px] text-teal-700 mt-0.5">กราฟ Interactive + Matrix</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- โซน 2B: ส่งออกไฟล์ PowerPoint (.pptx) -->
+        <div class="space-y-2">
+          <div class="font-bold text-slate-800">2B. ส่งออกไฟล์ PowerPoint (.pptx):</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button type="button" onclick="executePptxExport('separate_files')"
+                    class="pptx-export-action-btn p-3.5 rounded-2xl border-2 border-orange-300 bg-orange-50/50 hover:bg-orange-100/70 text-left transition-all flex flex-col justify-between gap-1.5">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-orange-950 text-sm flex items-center gap-1.5"><span>🗂️</span> แยกเป็น 2 ไฟล์ (.pptx)</span>
+                <span class="bg-orange-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold">แนะนำ</span>
+              </div>
+              <p class="text-[11px] text-orange-800/80 leading-relaxed">ดาวน์โหลดแยกไฟล์ Site Report 1 ไฟล์ และไฟล์ กราฟ/Matrix/KPI 1 ไฟล์</p>
+            </button>
+
+            <button type="button" onclick="executePptxExport('site_only')"
+                    class="pptx-export-action-btn p-3.5 rounded-2xl border border-slate-200 bg-white hover:bg-sky-50/50 text-left transition-all flex flex-col justify-between gap-1.5">
+              <span class="font-bold text-slate-900 text-sm flex items-center gap-1.5"><span>📸</span> เฉพาะ Site Report</span>
+              <p class="text-[11px] text-slate-500 leading-relaxed">สไลด์รายงานหน้างาน ความคืบหน้า แผนเรียกสินค้า และรูปถ่าย</p>
+            </button>
+
+            <button type="button" onclick="executePptxExport('charts_only')"
+                    class="pptx-export-action-btn p-3.5 rounded-2xl border border-slate-200 bg-white hover:bg-indigo-50/50 text-left transition-all flex flex-col justify-between gap-1.5">
+              <span class="font-bold text-slate-900 text-sm flex items-center gap-1.5"><span>📊</span> เฉพาะกราฟ ตารางคาดการณ์ &amp; KPI</span>
+              <p class="text-[11px] text-slate-500 leading-relaxed">สไลด์สรุป KPI, กราฟ Dealer Actual, Forecast และตาราง Matrix</p>
+            </button>
+
+            <button type="button" onclick="executePptxExport('combined')"
+                    class="pptx-export-action-btn p-3.5 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-left transition-all flex flex-col justify-between gap-1.5">
+              <span class="font-bold text-slate-900 text-sm flex items-center gap-1.5"><span>📑</span> รวมทั้ง 2 ส่วนใน 1 ไฟล์</span>
+              <p class="text-[11px] text-slate-500 leading-relaxed">รวมสไลด์ทั้งหมดไว้ในไฟล์เดียว โดยคั่นหน้าแบ่งหมวด Section 01 และ 02</p>
+            </button>
+          </div>
+        </div>
+
+        <div id="pptxExportProgressBox" class="hidden p-3.5 rounded-xl bg-orange-50 border border-orange-200 text-orange-900 flex items-center gap-2 font-semibold">
+          <svg class="animate-spin h-4 w-4 text-orange-600 shrink-0" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
+          <span id="pptxExportProgressText">กำลังสร้างไฟล์รายงาน...</span>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-100 bg-slate-50/60 flex justify-end shrink-0">
+        <button onclick="closePptxExportModal()" class="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold rounded-xl transition-colors">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 11: Compress Existing Photos Modal -->
+  <div id="compressPhotosModal" onclick="if(event.target === this) closeCompressExistingPhotosModal()" class="fixed inset-0 bg-slate-900/50 modal-backdrop z-[60] hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200/80">
+      <div class="p-5 border-b border-slate-100 flex justify-between items-center">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg">🗜️</span>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">บีบอัดย่อขนาดรูปภาพเดิมในระบบ</h3>
+            <p class="text-xs text-slate-400">ลดขนาดพื้นที่จัดเก็บใน IndexedDB และไฟล์ Backup JSON</p>
+          </div>
+        </div>
+        <button onclick="closeCompressExistingPhotosModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-full hover:bg-slate-100 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs">
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 space-y-1.5">
+          <div class="flex justify-between items-center">
+            <span class="text-slate-500 font-medium">จำนวนรูปภาพทั้งหมดในระบบ:</span>
+            <span id="compressTotalPhotosStat" class="font-bold text-slate-800">0 รูป</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-500 font-medium">ขนาดพื้นที่รวมปัจจุบัน:</span>
+            <span id="compressTotalSizeStat" class="font-bold text-indigo-700">0 KB</span>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block font-bold text-slate-700">1. ขอบเขตข้อมูลที่ต้องการย่อขนาด:</label>
+          <select id="compressScopeSelect" onchange="updateCompressPhotosModalStats()" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl bg-white text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-amber-500/30">
+            <option value="all">ทุกรูปภาพทั้งหมดในระบบ (All Projects)</option>
+            <option value="current_project">เฉพาะโครงการที่เลือกอยู่ด้านบน</option>
+          </select>
+        </div>
+
+        <div class="space-y-2">
+          <label class="block font-bold text-slate-700">2. เลือกขนาดไฟล์สูงสุดต่อรูป (3 ระดับ):</label>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <label class="p-3 rounded-xl border-2 border-emerald-300 bg-emerald-50/40 hover:bg-emerald-50 cursor-pointer transition-all flex items-start gap-2">
+              <input type="radio" name="compressTargetKB" value="300" class="mt-0.5 text-emerald-600 focus:ring-emerald-500">
+              <div>
+                <div class="font-bold text-emerald-950 text-sm">ไม่เกิน 300 KB</div>
+                <div class="text-[11px] text-emerald-800/80 mt-0.5 leading-snug">คมชัดสูง (Full HD) ซูมดูรายละเอียดชัด</div>
+              </div>
+            </label>
+
+            <label class="p-3 rounded-xl border-2 border-amber-300 bg-amber-50/40 hover:bg-amber-50 cursor-pointer transition-all flex items-start gap-2">
+              <input type="radio" name="compressTargetKB" value="50" checked class="mt-0.5 text-amber-600 focus:ring-amber-500">
+              <div>
+                <div class="font-bold text-amber-950 text-sm">ไม่เกิน 50 KB</div>
+                <div class="text-[11px] text-amber-800/80 mt-0.5 leading-snug">สมดุล ชัดเจน อ่านรายละเอียดได้ดี</div>
+              </div>
+            </label>
+
+            <label class="p-3 rounded-xl border-2 border-slate-200 hover:border-rose-300 bg-slate-50/60 hover:bg-rose-50/40 cursor-pointer transition-all flex items-start gap-2">
+              <input type="radio" name="compressTargetKB" value="10" class="mt-0.5 text-rose-600 focus:ring-rose-500">
+              <div>
+                <div class="font-bold text-slate-900 text-sm">ไม่เกิน 10 KB</div>
+                <div class="text-[11px] text-slate-500 mt-0.5 leading-snug">ประหยัดพื้นที่สูงสุด ไฟล์เล็กมาก</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div id="compressProgressContainer" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 space-y-2">
+          <div class="flex justify-between items-center font-semibold">
+            <span id="compressProgressText">กำลังบีบอัดรูปภาพ...</span>
+            <span id="compressProgressPercent">0%</span>
+          </div>
+          <div class="w-full bg-amber-200 rounded-full h-1.5 overflow-hidden">
+            <div id="compressProgressFill" class="bg-amber-600 h-1.5 rounded-full transition-all duration-200" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-100 bg-slate-50/60 flex justify-end gap-2">
+        <button type="button" onclick="closeCompressExistingPhotosModal()" class="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold rounded-xl transition-colors">
+          ปิดหน้าต่าง
+        </button>
+        <button id="executeCompressPhotosBtn" type="button" onclick="executeCompressExistingPhotos()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors flex items-center gap-1.5">
+          <span>🗜️</span> เริ่มย่อขนาดรูปภาพ
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- UI Navigation & Dropdown Controller -->
+  <script>
+    function toggleHeaderMenu(menuId, event) {
+      if (event) event.stopPropagation();
+      const target = document.getElementById(menuId);
+      document.querySelectorAll('.header-dropdown-menu').forEach(menu => {
+        if (menu !== target) menu.classList.add('hidden');
+      });
+      const weeklyTools = document.getElementById('weeklyToolsDropdownMenu');
+      if (weeklyTools) weeklyTools.classList.add('hidden');
+      if (target) target.classList.toggle('hidden');
+    }
+
+    function toggleWeeklyToolsMenu(event) {
+      if (event) event.stopPropagation();
+      document.querySelectorAll('.header-dropdown-menu').forEach(menu => menu.classList.add('hidden'));
+      const target = document.getElementById('weeklyToolsDropdownMenu');
+      if (target) target.classList.toggle('hidden');
+    }
+
+    function closeWeeklyToolsMenu() {
+      const target = document.getElementById('weeklyToolsDropdownMenu');
+      if (target) target.classList.add('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      const clickedDropdownItem = e.target.closest('.header-dropdown-menu button, .header-dropdown-menu label');
+      if (clickedDropdownItem) {
+        document.querySelectorAll('.header-dropdown-menu').forEach(menu => menu.classList.add('hidden'));
+        return;
+      }
+      if (!e.target.closest('.relative')) {
+        document.querySelectorAll('.header-dropdown-menu').forEach(menu => menu.classList.add('hidden'));
+        closeWeeklyToolsMenu();
+      }
+    });
+
+    function switchDashboardTab(tabKey) {
+      const panels = document.querySelectorAll('.tab-panel');
+      const buttons = document.querySelectorAll('.dash-tab-btn');
+
+      buttons.forEach(btn => {
+        if (btn.getAttribute('data-tab') === tabKey) {
+          btn.classList.add('active');
+        } else {
+          btn.classList.remove('active');
+        }
+      });
+
+      panels.forEach(panel => {
+        if (tabKey === 'all' || panel.id === `tabPanel-${tabKey}`) {
+          panel.classList.remove('hidden');
+        } else {
+          panel.classList.add('hidden');
+        }
+      });
+
+      // ปรับขนาดกราฟ Chart.js ทุกตัวผ่านฟังก์ชันกลางใน state.js (แก้บั๊กกราฟไม่ Resize เมื่อสลับแท็บ)
+      if (typeof window.scheduleSaveFilterState === 'function') {
+        window.scheduleSaveFilterState();
+      }
+      requestAnimationFrame(() => {
+        if (typeof resizeAllDashboardCharts === 'function') {
+          resizeAllDashboardCharts();
+        }
+      });
+    }
+  </script>
+
+  <!-- Modal 12: Project Location Pinning Modal -->
+  <div id="projectLocationModal" class="fixed inset-0 bg-slate-900/50 modal-backdrop z-[65] hidden flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200/80">
+      <div class="p-4 sm:p-5 border-b border-slate-100 flex justify-between items-center shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center text-lg">📍</span>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">ปักหมุดพิกัดโครงการ (Project Location)</h3>
+            <p class="text-[11px] text-slate-400">วางลิงก์ Google Maps, จิ้มบนแผนที่ หรือใช้ GPS ปัจจุบัน</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeProjectLocationModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs flex-1">
+        <!-- เลือกโครงการ -->
+        <div>
+          <label for="locModalProjectSelect" class="block font-semibold text-slate-700 mb-1">1. เลือกโครงการที่ต้องการปักหมุด</label>
+          <select id="locModalProjectSelect" onchange="onLocModalProjectChange()"
+                  class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500">
+            <option value="">-- เลือกโครงการ --</option>
+          </select>
+        </div>
+
+        <!-- วางลิงก์ Google Maps หรือพิกัด -->
+        <div>
+          <label for="locModalGoogleMapsInput" class="block font-semibold text-slate-700 mb-1">2. วางลิงก์ Google Maps หรือพิกัด (Lat, Lng)</label>
+          <input type="text" id="locModalGoogleMapsInput" oninput="handleGoogleMapsLinkInput()"
+                 placeholder="เช่น https://maps.google.com/?q=13.7563,100.5018 หรือ 13.7563, 100.5018"
+                 class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500">
+          <div id="locModalParseHint" class="text-[11px] text-slate-400 mt-1">
+            รองรับลิงก์ Google Maps ที่มี @lat,lng หรือ ?q=lat,lng หรือพิมพ์ตัวเลขพิกัดโดยตรง
+          </div>
+        </div>
+
+        <!-- ปุ่มช่วยดึงพิกัด -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button type="button" onclick="startMapPinPickerFromModal()"
+                  class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold flex items-center justify-center gap-1.5 transition-colors">
+            <span>🎯</span> <span>จิ้มตำแหน่งบนแผนที่</span>
+          </button>
+          <button type="button" onclick="useCurrentGpsForLocationModal()"
+                  class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold flex items-center justify-center gap-1.5 transition-colors">
+            <span>📡</span> <span>ใช้พิกัด GPS ปัจจุบัน</span>
+          </button>
+        </div>
+
+        <!-- Lat / Lng -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="locModalLatInput" class="block font-semibold text-slate-700 mb-1">ละติจูด (Latitude)</label>
+            <input type="number" step="any" id="locModalLatInput" placeholder="13.756300"
+                   class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500">
+          </div>
+          <div>
+            <label for="locModalLngInput" class="block font-semibold text-slate-700 mb-1">ลองจิจูด (Longitude)</label>
+            <input type="number" step="any" id="locModalLngInput" placeholder="100.501800"
+                   class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500">
+          </div>
+        </div>
+
+        <!-- หมายเหตุทำเล -->
+        <div>
+          <label for="locModalAddressInput" class="block font-semibold text-slate-700 mb-1">หมายเหตุทำเล / ที่อยู่ (ไม่บังคับ)</label>
+          <input type="text" id="locModalAddressInput" placeholder="เช่น บางนา กม.8, นิคมอมตะซิตี้ ชลบุรี..."
+                 class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500">
+        </div>
+
+        <!-- รายการโครงการที่ปักหมุดแล้ว -->
+        <div class="pt-2 border-t border-slate-100">
+          <div class="font-semibold text-slate-700 mb-2">📌 โครงการที่ปักหมุดไว้แล้ว</div>
+          <div id="locModalPinnedList" class="space-y-1.5 max-h-40 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <button type="button" id="locModalDeleteBtn" onclick="deleteProjectLocationFromModal()"
+                class="hidden px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition-colors">
+          🗑️ ลบหมุดโครงการนี้
+        </button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button type="button" onclick="closeProjectLocationModal()"
+                  class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold transition-colors">
+            ปิด
+          </button>
+          <button type="button" onclick="saveProjectLocationFromModal()"
+                  class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-xs transition-colors flex items-center gap-1.5">
+            <span>💾</span> <span>บันทึกพิกัด</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9 Modular App Scripts (Updated Query Version ?v=25) -->
+  <script src="db.js?v=25"></script>
+  <script src="state.js?v=25"></script>
+  <script src="dealer.js?v=39"></script>
+  <script src="forecast.js?v=25"></script>
+  <script src="site-visit.js?v=34"></script>
+  <script src="sales-engine.js?v=41"></script>
+  <script src="map.js?v=33"></script>
+  <script src="pptx-export.js?v=35"></script>
+  <script src="html-slide-export.js?v=37"></script>
+
+  <!-- PWA Service Worker Registration -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .then((registration) => {
+            console.log('ServiceWorker registered successfully with scope: ', registration.scope);
+          })
+          .catch((err) => {
+            console.error('ServiceWorker registration failed: ', err);
+          });
+      });
+    }
+  </script>
 </body>
 </html>
