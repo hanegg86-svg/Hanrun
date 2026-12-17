@@ -2442,3 +2442,549 @@ body.is-hunting .run-hud {
   background: linear-gradient(90deg, #b91c1c, #ef4444);
   transition: width 0.3s ease;
 }
+
+
+/* ==========================================================================
+   V36: DIABLO ANCIENT ARCANE GOTHIC THEME & MOBILE TOUCH INTERACTION SYSTEM
+   ========================================================================== */
+:root {
+  --bg-main: #070506;
+  --bg-card: #120c0d;
+  --bg-card-hover: #1c1214;
+  --gold-primary: #c89b4b;
+  --gold-glow: #f3d285;
+  --gold-dark: #6b4718;
+  --bronze-edge: rgba(196, 146, 72, 0.48);
+  --crimson-deep: #5c0f14;
+  --crimson-bright: #dc2626;
+  --arcane-blue: #38bdf8;
+  --arcane-violet: #a855f7;
+  --text-main: #efe6d5;
+  --text-muted: #a69888;
+  --border-gold: rgba(200, 155, 75, 0.42);
+  --border-gold-bright: rgba(243, 210, 133, 0.85);
+  --font-display: "Cinzel Decorative", "Cinzel", "Noto Serif Thai", Georgia, serif;
+  --font-serif: "Cinzel", "Noto Serif Thai", Georgia, serif;
+  --font-body: "Sarabun", "Noto Serif Thai", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+body.theme-diablo {
+  font-family: var(--font-body);
+  background-color: #070506;
+  background-image:
+    radial-gradient(ellipse at 50% -10%, rgba(128, 22, 22, 0.28) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 110%, rgba(88, 28, 135, 0.2) 0%, transparent 55%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 225, 180, 0.012) 0px,
+      rgba(255, 225, 180, 0.012) 1px,
+      transparent 1px,
+      transparent 9px
+    );
+  background-attachment: fixed;
+  color: var(--text-main);
+}
+
+/* Ambient Ember Canvas & VFX Overlays */
+#diablo-ember-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.72;
+}
+
+#screen-flash-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9998;
+  opacity: 0;
+  transition: opacity 0.25s ease-out;
+}
+
+#screen-flash-overlay.flash-crimson {
+  background: radial-gradient(circle, transparent 40%, rgba(220, 38, 38, 0.52) 100%);
+  opacity: 1;
+}
+
+#screen-flash-overlay.flash-arcane {
+  background: radial-gradient(circle, transparent 40%, rgba(168, 85, 247, 0.5) 100%);
+  opacity: 1;
+}
+
+#screen-flash-overlay.flash-gold {
+  background: radial-gradient(circle, transparent 35%, rgba(245, 158, 11, 0.5) 100%);
+  opacity: 1;
+}
+
+#screen-flash-overlay.flash-ice {
+  background: radial-gradient(circle, transparent 40%, rgba(56, 189, 248, 0.48) 100%);
+  opacity: 1;
+}
+
+#vfx-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10002;
+  overflow: hidden;
+}
+
+.app-container {
+  position: relative;
+  z-index: 2;
+}
+
+/* Ornate Gothic Section Surfaces */
+body.theme-diablo .top-nav,
+body.theme-diablo .boss-card,
+body.theme-diablo .run-hud,
+body.theme-diablo .shop-section,
+body.theme-diablo .quests-section,
+body.theme-diablo .achievements-section,
+body.theme-diablo .career-section,
+body.theme-diablo .history-section,
+body.theme-diablo .utility-section,
+body.theme-diablo .equipment-section,
+body.theme-diablo .rune-stash-section,
+body.theme-diablo .tomes-section,
+body.theme-diablo .map-section,
+body.theme-diablo .codex-section {
+  background: linear-gradient(180deg, rgba(26, 17, 18, 0.96) 0%, rgba(12, 8, 9, 0.98) 100%);
+  border: 1.5px solid var(--bronze-edge);
+  box-shadow:
+    inset 0 1px 0 rgba(243, 210, 133, 0.18),
+    inset 0 -3px 12px rgba(0, 0, 0, 0.85),
+    0 10px 28px rgba(0, 0, 0, 0.85);
+  position: relative;
+}
+
+/* Chiseled Gold Top Filigree Accent on Major Panels */
+body.theme-diablo .top-nav::after,
+body.theme-diablo .run-hud::after,
+body.theme-diablo .shop-section::after,
+body.theme-diablo .equipment-section::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 18%;
+  right: 18%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold-glow), transparent);
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+/* Typography Upgrade */
+body.theme-diablo .section-title,
+body.theme-diablo .boss-name,
+body.theme-diablo .player-name-txt,
+body.theme-diablo .modal-item-name {
+  font-family: var(--font-serif);
+  letter-spacing: 0.4px;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+body.theme-diablo .player-title {
+  font-family: var(--font-serif);
+  color: #e6c278;
+  text-transform: uppercase;
+  font-size: 0.68rem;
+  letter-spacing: 0.8px;
+}
+
+body.theme-diablo .avatar-frame {
+  border: 2px solid #d4a652;
+  background: radial-gradient(circle at 35% 30%, #3d1c16 0%, #14090a 75%);
+  box-shadow:
+    0 0 14px rgba(212, 166, 82, 0.32),
+    inset 0 0 10px rgba(0, 0, 0, 0.8);
+}
+
+body.theme-diablo .badge-level {
+  font-family: var(--font-serif);
+  background: linear-gradient(180deg, #8c211b 0%, #4a0e0e 100%);
+  border: 1px solid #d4a652;
+  color: #fde6b0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+body.theme-diablo .exp-bar-container {
+  background: #140d0e;
+  border: 1px solid rgba(200, 155, 75, 0.35);
+  height: 7px;
+}
+
+body.theme-diablo .exp-bar-fill {
+  background: linear-gradient(90deg, #854d0e 0%, #d4af37 55%, #fef08a 100%);
+  box-shadow: 0 0 8px rgba(243, 210, 133, 0.55);
+}
+
+/* Boss Sanctuary Plate */
+body.theme-diablo .boss-card {
+  background:
+    radial-gradient(circle at 85% 15%, rgba(153, 27, 27, 0.26) 0%, transparent 55%),
+    linear-gradient(180deg, #211012 0%, #11080a 100%);
+  border: 1.5px solid rgba(185, 28, 28, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(252, 165, 165, 0.16),
+    inset 0 0 24px rgba(127, 29, 29, 0.25),
+    0 8px 28px rgba(0, 0, 0, 0.85);
+}
+
+body.theme-diablo .boss-tag {
+  font-family: var(--font-serif);
+  letter-spacing: 0.7px;
+  color: #fca5a5;
+}
+
+body.theme-diablo .boss-tier {
+  font-family: var(--font-serif);
+  background: linear-gradient(180deg, rgba(127, 29, 29, 0.65), rgba(69, 10, 10, 0.9));
+  border: 1px solid rgba(200, 155, 75, 0.6);
+  color: #f3d285;
+}
+
+body.theme-diablo .boss-avatar {
+  border: 2px solid #b91c1c;
+  outline: 1px solid rgba(243, 210, 133, 0.35);
+  outline-offset: 2px;
+  background: radial-gradient(circle, #4a1216 0%, #160607 100%);
+  box-shadow: 0 0 20px rgba(220, 38, 38, 0.45);
+}
+
+body.theme-diablo .boss-hp-container {
+  height: 11px;
+  background: #1a090b;
+  border: 1px solid rgba(200, 155, 75, 0.5);
+  border-radius: 5px;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.9);
+}
+
+body.theme-diablo .boss-hp-bar {
+  background: linear-gradient(180deg, #f87171 0%, #dc2626 42%, #7f1d1d 100%);
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.8);
+}
+
+/* Forged Reliquary Metric Cards (Distance & Pace) */
+body.theme-diablo .hero-metric-card {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(200, 155, 75, 0.12) 0%, transparent 65%),
+    linear-gradient(180deg, #1a1213 0%, #0d0809 100%);
+  border: 1.5px solid rgba(200, 155, 75, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(243, 210, 133, 0.2),
+    inset 0 -4px 12px rgba(0, 0, 0, 0.85),
+    0 6px 18px rgba(0, 0, 0, 0.65);
+}
+
+body.theme-diablo .hero-metric-val {
+  font-family: var(--font-serif);
+  font-weight: 900;
+  letter-spacing: -0.5px;
+}
+
+body.theme-diablo .metric-distance .hero-metric-val {
+  background: linear-gradient(180deg, #fff5d6 0%, #e5b963 55%, #a16f22 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 10px rgba(212, 175, 55, 0.45));
+}
+
+body.theme-diablo .metric-pace {
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+body.theme-diablo .metric-pace .hero-metric-val {
+  background: linear-gradient(180deg, #e0f2fe 0%, #38bdf8 55%, #0284c7 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 10px rgba(56, 189, 248, 0.4));
+}
+
+body.theme-diablo .sub-metric-box {
+  background: linear-gradient(180deg, rgba(30, 20, 21, 0.85) 0%, rgba(14, 9, 10, 0.95) 100%);
+  border: 1px solid rgba(200, 155, 75, 0.25);
+}
+
+/* Forged Primary & Ultimate Action Buttons */
+body.theme-diablo .btn-primary-action {
+  font-family: var(--font-serif);
+  letter-spacing: 0.6px;
+  background: linear-gradient(180deg, #e5bc67 0%, #a47324 52%, #6d4711 100%);
+  border: 1.5px solid #fde6a8;
+  color: #160c05;
+  text-shadow: 0 1px 0 rgba(255, 245, 210, 0.45);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.55),
+    0 6px 22px rgba(180, 120, 30, 0.4);
+}
+
+body.theme-diablo .btn-primary-action.running {
+  background: linear-gradient(180deg, #dc2626 0%, #991b1b 52%, #5c0b0b 100%);
+  border-color: #fca5a5;
+  color: #fff5f5;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 200, 200, 0.35),
+    0 6px 24px rgba(220, 38, 38, 0.5);
+}
+
+body.theme-diablo .btn-secondary-action {
+  font-family: var(--font-serif);
+  background: linear-gradient(180deg, rgba(35, 23, 24, 0.9) 0%, rgba(16, 10, 11, 0.95) 100%);
+  border: 1.5px solid rgba(200, 155, 75, 0.5);
+  color: #f3d285;
+}
+
+body.theme-diablo .btn-quick-cast-ult {
+  font-family: var(--font-serif);
+  background: linear-gradient(180deg, #271538 0%, #12091b 100%);
+  border: 1.5px solid rgba(168, 85, 247, 0.45);
+}
+
+body.theme-diablo .btn-quick-cast-ult.ready {
+  background: linear-gradient(180deg, #9333ea 0%, #581c87 60%, #3b0764 100%);
+  border-color: #e9d5ff;
+  box-shadow: 0 0 22px rgba(168, 85, 247, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  animation: arcanePulseBtn 1.8s infinite ease-in-out;
+}
+
+body.theme-diablo .btn-quick-cast-ult.ready-tier3 {
+  background: linear-gradient(180deg, #f59e0b 0%, #b45309 55%, #78350f 100%);
+  border-color: #fef08a;
+  box-shadow: 0 0 28px rgba(245, 158, 11, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  animation: arcanePulseBtn 1.3s infinite ease-in-out;
+}
+
+@keyframes arcanePulseBtn {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.16); }
+}
+
+/* Diablo Sanctuary Bottom Navigation Action Bar */
+body.theme-diablo .bottom-nav {
+  background: linear-gradient(180deg, rgba(22, 14, 15, 0.96) 0%, rgba(10, 6, 7, 0.99) 100%);
+  border-top: 1.5px solid rgba(200, 155, 75, 0.52);
+  box-shadow:
+    inset 0 1px 0 rgba(243, 210, 133, 0.22),
+    0 -10px 30px rgba(0, 0, 0, 0.92);
+}
+
+body.theme-diablo .nav-tab-btn.active {
+  background: radial-gradient(circle at 50% 60%, rgba(200, 155, 75, 0.16) 0%, transparent 72%);
+}
+
+body.theme-diablo .nav-tab-btn.active .nav-icon {
+  transform: translateY(-3px) scale(1.14);
+  filter: drop-shadow(0 0 10px rgba(243, 210, 133, 0.85));
+}
+
+body.theme-diablo .nav-tab-btn.active::after {
+  width: 26px;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #f3d285, transparent);
+}
+
+/* ==========================================================================
+   MOBILE TOUCH INTERACTIONS: SPRING PRESS, RIPPLE, SPARKS, FLOATING TEXT
+   ========================================================================== */
+body.theme-diablo button,
+body.theme-diablo .inv-item-card,
+body.theme-diablo .slot-box,
+body.theme-diablo .rune-card,
+body.theme-diablo .roaming-card,
+body.theme-diablo .socket-rune-choice,
+body.theme-diablo .sub-metric-box#hud-radar-box {
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.15s ease,
+              box-shadow 0.2s ease,
+              border-color 0.2s ease;
+  touch-action: manipulation;
+}
+
+body.theme-diablo button:not(:disabled):active,
+body.theme-diablo .inv-item-card:active,
+body.theme-diablo .slot-box:active,
+body.theme-diablo .rune-card:active,
+body.theme-diablo .roaming-card:active,
+body.theme-diablo .socket-rune-choice:active,
+body.theme-diablo .sub-metric-box#hud-radar-box:active {
+  transform: scale(0.94);
+  filter: brightness(1.18);
+}
+
+/* Arcane Tap Ripple & Sparks */
+.touch-ripple {
+  position: fixed;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(243, 210, 133, 0.85);
+  box-shadow: 0 0 12px rgba(243, 210, 133, 0.7), inset 0 0 8px rgba(220, 38, 38, 0.45);
+  transform: translate(-50%, -50%) scale(0.3);
+  pointer-events: none;
+  animation: arcaneRippleOut 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.touch-ripple.ripple-arcane {
+  border-color: rgba(192, 132, 252, 0.9);
+  box-shadow: 0 0 14px rgba(168, 85, 247, 0.85);
+}
+
+.touch-ripple.ripple-crimson {
+  border-color: rgba(248, 113, 113, 0.9);
+  box-shadow: 0 0 14px rgba(220, 38, 38, 0.85);
+}
+
+@keyframes arcaneRippleOut {
+  0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.35); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(3.4); }
+}
+
+.touch-spark {
+  position: fixed;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fde68a;
+  box-shadow: 0 0 8px #f59e0b;
+  pointer-events: none;
+  animation: sparkFly 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes sparkFly {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.15); }
+}
+
+/* Floating Combat Text (Diablo Damage / Crit / Spell / Loot Popups) */
+.floating-combat-text {
+  position: fixed;
+  left: 50%;
+  top: 22%;
+  transform: translate(-50%, 0);
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: 1.05rem;
+  color: #fde68a;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95), 0 0 14px rgba(212, 175, 55, 0.7);
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 10003;
+  animation: fctFloatUp 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.floating-combat-text.fct-crit {
+  font-size: 1.32rem;
+  color: #fca5a5;
+  text-shadow: 0 2px 8px #000, 0 0 18px rgba(239, 68, 68, 0.95);
+}
+
+.floating-combat-text.fct-weak {
+  font-size: 1.3rem;
+  color: #4ade80;
+  text-shadow: 0 2px 8px #000, 0 0 18px rgba(34, 197, 94, 0.9);
+}
+
+.floating-combat-text.fct-ult {
+  font-size: 1.45rem;
+  color: #e9d5ff;
+  text-shadow: 0 2px 10px #000, 0 0 24px rgba(168, 85, 247, 1);
+}
+
+.floating-combat-text.fct-gold {
+  font-size: 1.05rem;
+  color: #fde047;
+  text-shadow: 0 2px 6px #000, 0 0 14px rgba(234, 179, 8, 0.85);
+}
+
+@keyframes fctFloatUp {
+  0% { opacity: 0; transform: translate(calc(-50% + var(--fx, 0px)), 14px) scale(0.72); }
+  18% { opacity: 1; transform: translate(calc(-50% + var(--fx, 0px)), -4px) scale(1.12); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--fx, 0px)), -68px) scale(0.95); }
+}
+
+/* Micro Screen Shake on Heavy Impact */
+@keyframes diabloShake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-4px, 2px, 0); }
+  40% { transform: translate3d(4px, -2px, 0); }
+  60% { transform: translate3d(-3px, -1px, 0); }
+  80% { transform: translate3d(3px, 1px, 0); }
+}
+
+.app-container.impact-shake {
+  animation: diabloShake 0.32s ease-out;
+}
+
+/* Mobile Bottom-Sheet Grimoire Modals */
+body.theme-diablo .modal-overlay {
+  background: rgba(5, 3, 4, 0.82);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: modalFadeIn 0.2s ease-out;
+}
+
+body.theme-diablo .modal-card {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(200, 155, 75, 0.14) 0%, transparent 55%),
+    linear-gradient(180deg, #1d1314 0%, #0e090a 100%);
+  border: 1.5px solid rgba(200, 155, 75, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(243, 210, 133, 0.25),
+    0 18px 45px rgba(0, 0, 0, 0.92);
+  position: relative;
+  animation: modalPopUp 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (max-width: 520px) {
+  body.theme-diablo .modal-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  body.theme-diablo .modal-card {
+    max-width: 100%;
+    border-radius: 20px 20px 0 0;
+    border-bottom: none;
+    padding: 18px 16px calc(var(--safe-bottom) + 18px) 16px;
+    animation: sheetSlideUp 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  body.theme-diablo .modal-card::before {
+    content: "";
+    display: block;
+    width: 44px;
+    height: 4px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, transparent, rgba(243, 210, 133, 0.65), transparent);
+    margin: -6px auto 6px auto;
+  }
+}
+
+@keyframes modalFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalPopUp {
+  from { opacity: 0; transform: scale(0.92) translateY(14px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes sheetSlideUp {
+  from { opacity: 0.4; transform: translateY(100%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Diablo Toast Notification */
+body.theme-diablo .game-toast {
+  background: linear-gradient(180deg, #241415 0%, #12090a 100%);
+  border: 1.5px solid #c89b4b;
+  color: #fde6a8;
+  box-shadow: 0 6px 28px rgba(0, 0, 0, 0.92), 0 0 18px rgba(200, 155, 75, 0.3);
+}

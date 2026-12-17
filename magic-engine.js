@@ -328,7 +328,12 @@
       gs.bossHpRemain = Math.max(0, gs.bossHpRemain - finalBossDmg);
 
       App.core.flashBossHit?.(affinity.status === 'weak');
-      if (!isAuto) App.core.triggerHaptic?.('spell');
+      if (!isAuto) {
+        App.core.triggerHaptic?.('spell');
+        App.core.playSfx?.('spell', spell.element);
+        App.core.triggerScreenVfx?.(spell.element === 'ice' ? 'ice' : (spell.element === 'fire' ? 'crimson' : 'arcane'), affinity.status === 'weak');
+      }
+      App.core.spawnFloatingText?.(`${spell.icon} -${finalBossDmg.toFixed(2)} กม.${affinity.status === 'weak' ? ' x2!' : ''}`, affinity.status === 'weak' ? 'fct-weak' : '');
 
       const affinityTag = affinity.status === 'weak'
         ? '💥 ชนะทางธาตุ x2.0!'

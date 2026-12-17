@@ -179,6 +179,9 @@
 
       const droppedRune = App.core.rollRandomRuneDrop(true);
       App.core.triggerHaptic?.('bossDefeat');
+      App.core.playSfx?.('chest');
+      App.core.triggerScreenVfx?.('gold', true);
+      App.core.spawnFloatingText?.(`🏆 +${rewardGold.toLocaleString()} 🪙`, 'fct-gold');
       App.core.recordSessionLoot?.({
         exp: rewardExp,
         gold: rewardGold,
@@ -603,6 +606,9 @@
         App.core.flashBossHit?.(true);
         const questCrit = gs.dailyQuests.find(q => q.id === 'dq_crit');
         if (questCrit) questCrit.current = Math.min(questCrit.target, questCrit.current + 1);
+        App.core.playSfx?.('crit');
+        App.core.triggerScreenVfx?.('crimson', false);
+        App.core.spawnFloatingText?.(`💥 CRIT -${effectiveDamage.toFixed(2)} กม.`, 'fct-crit');
         App.core.showToast(`💥 CRITICAL! ดาเมจทะลวง x${critDmgMultiplier.toFixed(2)}`);
       }
 
@@ -675,6 +681,9 @@
       if (questUlt) questUlt.current = Math.min(questUlt.target, questUlt.current + 1);
 
       App.core.triggerHaptic?.('ultimate');
+      App.core.playSfx?.('ultimate');
+      App.core.triggerScreenVfx?.(tier >= 3 ? 'gold' : 'arcane', true);
+      App.core.spawnFloatingText?.(`🗡️ SHADOW SLASH -${burstDamageKm.toFixed(2)} กม.!`, 'fct-ult');
       App.core.flashBossHit?.(true);
       if (currentBoss.gimmick === 'carapace' || currentBoss.gimmick === 'superboss' || currentBoss.gimmick === 'juggernaut' || currentBoss.gimmick === 'secretboss') {
         const bonusVuln = setCounts.shadowstalker >= 4 ? 30 : 0;

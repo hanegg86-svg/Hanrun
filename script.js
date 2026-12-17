@@ -203,7 +203,7 @@
   // --- Web Speech Synthesis Narrative Engine (Audio Coach Categories) ---
   function getAudioCoachConfig() {
     if (!gameState.audioCoach) {
-      gameState.audioCoach = { enabled: true, distance: true, hrZone: true, combat: true, ui: true };
+      gameState.audioCoach = { enabled: true, sfx: true, distance: true, hrZone: true, combat: true, ui: true };
     }
     return gameState.audioCoach;
   }
@@ -316,7 +316,7 @@
       gameState.autoMagicSmartWeakness = typeof saved.autoMagicSmartWeakness === 'boolean' ? saved.autoMagicSmartWeakness : true;
       gameState.selectedAutoSpell = saved.selectedAutoSpell || null;
       gameState.audioCoach = Object.assign(
-        { enabled: true, distance: true, hrZone: true, combat: true, ui: true },
+        { enabled: true, sfx: true, distance: true, hrZone: true, combat: true, ui: true },
         saved.audioCoach || {}
       );
       gameState.spellLevels = Object.assign({}, freshTemplate.spellLevels, saved.spellLevels || {});
@@ -901,6 +901,7 @@
   const btnAudioCoachSettings = document.getElementById('btn-audio-coach-settings');
   const audioCoachModal = document.getElementById('audio-coach-modal');
   const coachToggleMaster = document.getElementById('coach-toggle-master');
+  const coachToggleSfx = document.getElementById('coach-toggle-sfx');
   const coachToggleDistance = document.getElementById('coach-toggle-distance');
   const coachToggleHrZone = document.getElementById('coach-toggle-hrzone');
   const coachToggleCombat = document.getElementById('coach-toggle-combat');
@@ -1439,6 +1440,7 @@
       voiceToggleBtn.textContent = coach.enabled ? '🔊 เปิด' : '🔇 ปิด';
     }
     if (coachToggleMaster) coachToggleMaster.checked = !!coach.enabled;
+    if (coachToggleSfx) coachToggleSfx.checked = coach.sfx !== false;
     if (coachToggleDistance) coachToggleDistance.checked = !!coach.distance;
     if (coachToggleHrZone) coachToggleHrZone.checked = !!coach.hrZone;
     if (coachToggleCombat) coachToggleCombat.checked = !!coach.combat;
@@ -1494,6 +1496,7 @@
     });
   };
   bindCoachCheck(coachToggleMaster, 'enabled');
+  bindCoachCheck(coachToggleSfx, 'sfx');
   bindCoachCheck(coachToggleDistance, 'distance');
   bindCoachCheck(coachToggleHrZone, 'hrZone');
   bindCoachCheck(coachToggleCombat, 'combat');
@@ -3763,6 +3766,291 @@
     showToast(isSimMode ? 'เปิดโหมดจำลองวิ่ง (เทสต์ในห้องได้)' : 'ปิดโหมดจำลอง กลับสู่ระบบ GPS จริง');
   });
 
+
+  // =========================================================================
+  // V36: DIABLO ANCIENT ARCANE MOBILE UX/UI INTERACTION ENGINE
+  // =========================================================================
+  let audioCtx = null;
+
+  function ensureAudioCtx() {
+    if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playSfx(type = 'tap', variant = null) {
+    const coach = getAudioCoachConfig();
+    if (coach.sfx === false) return;
+    const ctx = ensureAudioCtx();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    try {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      if (type === 'tap') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(210, now);
+        osc.frequency.exponentialRampToValueAtTime(95, now + 0.055);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.start(now);
+        osc.stop(now + 0.065);
+      } else if (type === 'tab') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(290, now);
+        osc.frequency.exponentialRampToValueAtTime(185, now + 0.08);
+        gain.gain.setValueAtTime(0.065, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      } else if (type === 'spell') {
+        const pitchMap = {
+          earth: [110, 62, 'sawtooth'],
+          ice: [760, 420, 'sine'],
+          fire: [240, 90, 'sawtooth'],
+          lightning: [880, 260, 'square'],
+          light: [580, 880, 'triangle'],
+          dark: [150, 52, 'sawtooth']
+        };
+        const [f1, f2, wave] = pitchMap[variant] || [380, 190, 'triangle'];
+        osc.type = wave;
+        osc.frequency.setValueAtTime(f1, now);
+        osc.frequency.exponentialRampToValueAtTime(f2, now + 0.22);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      } else if (type === 'crit') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(140, now + 0.14);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      } else if (type === 'ultimate') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(48, now + 0.45);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+        osc.start(now);
+        osc.stop(now + 0.5);
+      } else if (type === 'chest') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.setValueAtTime(660, now + 0.08);
+        osc.frequency.setValueAtTime(880, now + 0.16);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        osc.start(now);
+        osc.stop(now + 0.36);
+      }
+    } catch (e) {}
+  }
+
+  function spawnFloatingText(text, styleClass = '', anchorEl = null) {
+    const vfxLayer = document.getElementById('vfx-layer');
+    if (!vfxLayer) return;
+
+    const el = document.createElement('div');
+    el.className = `floating-combat-text ${styleClass}`.trim();
+    el.textContent = text;
+
+    const rect = (anchorEl || bossCardEl)?.getBoundingClientRect();
+    if (rect && rect.width > 0) {
+      el.style.left = `${rect.left + rect.width * 0.5}px`;
+      el.style.top = `${Math.max(70, rect.top + rect.height * 0.35)}px`;
+    }
+    const jitterX = Math.round((Math.random() - 0.5) * 86);
+    el.style.setProperty('--fx', `${jitterX}px`);
+
+    vfxLayer.appendChild(el);
+    setTimeout(() => el.remove(), 1180);
+  }
+
+  let screenFlashTimer = null;
+  function triggerScreenVfx(kind = 'crimson', shake = false) {
+    const overlay = document.getElementById('screen-flash-overlay');
+    if (overlay) {
+      overlay.className = '';
+      void overlay.offsetWidth;
+      overlay.classList.add(`flash-${kind}`);
+      if (screenFlashTimer) clearTimeout(screenFlashTimer);
+      screenFlashTimer = setTimeout(() => {
+        overlay.className = '';
+      }, 260);
+    }
+    if (shake) {
+      const container = document.querySelector('.app-container');
+      if (container) {
+        container.classList.remove('impact-shake');
+        void container.offsetWidth;
+        container.classList.add('impact-shake');
+        setTimeout(() => container.classList.remove('impact-shake'), 340);
+      }
+    }
+  }
+
+  function spawnTouchRipple(x, y, variant = '') {
+    const vfxLayer = document.getElementById('vfx-layer');
+    if (!vfxLayer) return;
+
+    const ripple = document.createElement('div');
+    ripple.className = `touch-ripple ${variant}`.trim();
+    ripple.style.left = `${x}px`;
+    ripple.style.top = `${y}px`;
+    vfxLayer.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 500);
+
+    const sparkCount = 4;
+    for (let i = 0; i < sparkCount; i++) {
+      const spark = document.createElement('div');
+      spark.className = 'touch-spark';
+      spark.style.left = `${x}px`;
+      spark.style.top = `${y}px`;
+      const angle = (Math.PI * 2 * i) / sparkCount + (Math.random() * 0.7);
+      const dist = 16 + Math.random() * 18;
+      spark.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+      spark.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+      vfxLayer.appendChild(spark);
+      setTimeout(() => spark.remove(), 500);
+    }
+  }
+
+  // Global Tactile Mobile Tap Listener (Ripple + Spark + Haptic + Subtle SFX)
+  document.addEventListener('pointerdown', (e) => {
+    const target = e.target.closest('button, .inv-item-card, .slot-box, .rune-card, .socket-rune-choice, #hud-radar-box');
+    if (!target || target.disabled) return;
+
+    let variant = '';
+    if (target.classList.contains('btn-cast-spell') || target.classList.contains('btn-quick-cast-ult') || target.classList.contains('btn-cast-ult')) {
+      variant = 'ripple-arcane';
+    } else if (target.classList.contains('btn-primary-action') && target.classList.contains('running')) {
+      variant = 'ripple-crimson';
+    }
+
+    spawnTouchRipple(e.clientX, e.clientY, variant);
+    triggerHaptic('tap');
+
+    if (target.classList.contains('nav-tab-btn')) {
+      playSfx('tab');
+    } else if (target.id === 'btn-open-chest') {
+      playSfx('chest');
+    } else if (!target.classList.contains('btn-cast-spell') && !target.classList.contains('btn-quick-cast-ult')) {
+      playSfx('tap');
+    }
+  }, { passive: true });
+
+  // Tap Dark Backdrop to Close Non-Critical Bottom-Sheet Modals
+  ['char-modal', 'audio-coach-modal', 'run-summary-modal', 'item-modal', 'socket-modal', 'runeword-codex-modal'].forEach(modalId => {
+    const m = document.getElementById(modalId);
+    if (!m) return;
+    m.addEventListener('click', (e) => {
+      if (e.target === m) {
+        m.style.display = 'none';
+        playSfx('tap');
+      }
+    });
+  });
+
+  // Mobile Horizontal Swipe Between Tabs (Ignoring Map, Scrollable Bars & Modals)
+  const TAB_ORDER = ['tab-hunt', 'tab-map', 'tab-hero', 'tab-armory', 'tab-quests', 'tab-records'];
+  let swipeStartX = 0;
+  let swipeStartY = 0;
+  let swipeBlocked = false;
+
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) return;
+    const t = e.touches[0];
+    swipeStartX = t.clientX;
+    swipeStartY = t.clientY;
+    swipeBlocked = !!e.target.closest('#dungeon-map, .inv-tabs, .modal-overlay, .pocket-overlay');
+  }, { passive: true });
+
+  document.addEventListener('touchend', (e) => {
+    if (swipeBlocked || e.changedTouches.length !== 1) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - swipeStartX;
+    const dy = t.clientY - swipeStartY;
+    if (Math.abs(dx) > 68 && Math.abs(dx) > Math.abs(dy) * 1.8) {
+      const idx = TAB_ORDER.indexOf(activeTabId);
+      if (idx === -1) return;
+      const nextIdx = dx < 0 ? idx + 1 : idx - 1;
+      if (nextIdx >= 0 && nextIdx < TAB_ORDER.length) {
+        switchTab(TAB_ORDER[nextIdx]);
+        triggerHaptic('tap');
+        playSfx('tab');
+      }
+    }
+  }, { passive: true });
+
+  // Ambient Rising Hellfire Embers & Arcane Motes Canvas
+  function initDiabloEmbers() {
+    const canvas = document.getElementById('diablo-ember-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let w = 0;
+    let h = 0;
+    const resize = () => {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    const EMBER_COUNT = 26;
+    const embers = Array.from({ length: EMBER_COUNT }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: 1.0 + Math.random() * 2.1,
+      vy: 0.25 + Math.random() * 0.55,
+      vx: (Math.random() - 0.5) * 0.35,
+      alpha: 0.18 + Math.random() * 0.5,
+      phase: Math.random() * Math.PI * 2,
+      isArcane: Math.random() < 0.22
+    }));
+
+    function frame() {
+      if (document.visibilityState === 'visible' && (!pocketOverlay || pocketOverlay.style.display === 'none')) {
+        ctx.clearRect(0, 0, w, h);
+        for (const p of embers) {
+          p.y -= p.vy;
+          p.phase += 0.02;
+          p.x += p.vx + Math.sin(p.phase) * 0.22;
+
+          if (p.y < -10) {
+            p.y = h + 10;
+            p.x = Math.random() * w;
+          }
+          if (p.x < -10) p.x = w + 10;
+          if (p.x > w + 10) p.x = -10;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = p.isArcane
+            ? `rgba(192, 132, 252, ${p.alpha})`
+            : `rgba(245, 158, 11, ${p.alpha})`;
+          ctx.fill();
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  initDiabloEmbers();
+
   // Expose Core Bridge for CombatEngine, MagicEngine & MapEngine
   App.core = {
     getGameState: () => gameState,
@@ -3773,6 +4061,9 @@
     speakVoice,
     triggerHaptic,
     flashBossHit,
+    spawnFloatingText,
+    triggerScreenVfx,
+    playSfx,
     hasActiveRuneword,
     recordSessionLoot,
     addExp,
