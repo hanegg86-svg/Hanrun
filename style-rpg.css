@@ -2274,3 +2274,48 @@ h1, h2, h3, h4,
   background: var(--v38-accent) !important;
   box-shadow: none !important;
 }
+
+
+/* ============================================================================
+   V39 DEFEATED-ONLY COLLAPSIBLE CODEX & PROGRESSIVE QUEST QUEUE STYLES
+   ============================================================================ */
+
+.codex-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-toggle-codex {
+  background: var(--v38-surface-2, #1a1a24);
+  border: 1px solid var(--v38-border-strong, rgba(255, 255, 255, 0.14));
+  color: var(--v38-text, #f3f4f6);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-toggle-codex:active {
+  opacity: 0.75;
+}
+
+.codex-empty-msg,
+.quest-all-done {
+  background: var(--v38-surface-2, #1a1a24);
+  border: 1px dashed var(--v38-border-strong, rgba(255, 255, 255, 0.14));
+  border-radius: 10px;
+  padding: 16px 12px;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--v38-text-muted, #9ca3af);
+  line-height: 1.45;
+}
+
+.quest-queue-hint {
+  font-size: 0.73rem;
+  color: var(--v38-text-muted, #9ca3af);
+  text-align: center;
+  padding: 6px 8px 2px;
+}

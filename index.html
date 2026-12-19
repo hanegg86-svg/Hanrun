@@ -573,15 +573,23 @@
       </section>
 
       <!-- Monster Codex / Bestiary -->
-      <section class="codex-section">
+      <section class="codex-section" id="codex-section">
         <div class="section-title-row">
-          <h2 class="section-title">สมุดภาพมอนสเตอร์ (Bestiary Codex)</h2>
-          <span class="codex-counter" id="codex-counter">บันทึก 22 อสูร</span>
+          <h2 class="section-title">สมุดภาพมอนสเตอร์</h2>
+          <div class="codex-header-actions">
+            <span class="codex-counter" id="codex-counter">ปลดล็อก 0/22</span>
+            <button class="btn-toggle-codex" id="btn-toggle-codex" type="button">▾ ซ่อน</button>
+          </div>
         </div>
-        <div class="codex-sub-header">⚠️ ดันเจี้ยนบอส (12 ตน)</div>
-        <div class="codex-list" id="codex-list"></div>
-        <div class="codex-sub-header" style="margin-top: 12px;">🗺️ อสูรพิเศษบนแผนที่ & คัมภีร์ที่ดรอป (10 ประเภท)</div>
-        <div class="codex-list" id="codex-roaming-list"></div>
+        <div class="codex-body" id="codex-body">
+          <div class="codex-empty-msg" id="codex-empty-msg" style="display: none;">
+            ยังไม่มีบันทึกอสูรที่พิชิต — ออกวิ่งปราบบอสหรืออสูรบนแผนที่เพื่อปลดล็อกสมุดภาพ
+          </div>
+          <div class="codex-sub-header" id="codex-boss-header">⚠️ ดันเจี้ยนบอสที่พิชิตแล้ว</div>
+          <div class="codex-list" id="codex-list"></div>
+          <div class="codex-sub-header" id="codex-roaming-header" style="margin-top: 12px;">🗺️ อสูรบนแผนที่ที่พิชิตแล้ว</div>
+          <div class="codex-list" id="codex-roaming-list"></div>
+        </div>
       </section>
     </section>
 
@@ -590,8 +598,8 @@
       <section class="quests-section">
         <div class="section-title-row">
           <div>
-            <h2 class="section-title">ภารกิจประจำวัน (Daily Quests)</h2>
-            <div class="quest-boost-tag">⚖️ รางวัลสเกลตามเลเวลตัวละคร</div>
+            <h2 class="section-title">ภารกิจประจำวัน</h2>
+            <div class="quest-boost-tag" id="quest-queue-badge">ทยอยส่งทีละ 2 ภารกิจ</div>
           </div>
           <span class="quest-refresh-time" id="quest-date">วันนี้</span>
         </div>

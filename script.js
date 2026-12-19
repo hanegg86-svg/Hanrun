@@ -307,7 +307,9 @@
       gameState.ultimateCharge = typeof saved.ultimateCharge === 'number' ? Math.min(300, saved.ultimateCharge) : 0;
       gameState.bossLoopCycle = typeof saved.bossLoopCycle === 'number' ? saved.bossLoopCycle : 0;
       gameState.isHistoryCollapsed = typeof saved.isHistoryCollapsed === 'boolean' ? saved.isHistoryCollapsed : false;
-      gameState.hideCompletedAchievements = typeof saved.hideCompletedAchievements === 'boolean' ? saved.hideCompletedAchievements : false;
+      gameState.hideCompletedAchievements = typeof saved.hideCompletedAchievements === 'boolean' ? saved.hideCompletedAchievements : true;
+      gameState.isCodexHidden = typeof saved.isCodexHidden === 'boolean' ? saved.isCodexHidden : false;
+      gameState.compactQuestMode = typeof saved.compactQuestMode === 'boolean' ? saved.compactQuestMode : true;
       gameState.isClaimedAchAccordionOpen = typeof saved.isClaimedAchAccordionOpen === 'boolean' ? saved.isClaimedAchAccordionOpen : false;
       gameState.autoMagicMode = typeof saved.autoMagicMode === 'boolean' ? saved.autoMagicMode : false;
       gameState.autoMagicInterval = [0, 15, 30, 60].includes(saved.autoMagicInterval)
@@ -1048,6 +1050,12 @@
   const codexListEl = document.getElementById('codex-list');
   const codexRoamingListEl = document.getElementById('codex-roaming-list');
   const codexCounterEl = document.getElementById('codex-counter');
+  const codexBodyEl = document.getElementById('codex-body');
+  const codexEmptyMsgEl = document.getElementById('codex-empty-msg');
+  const codexBossHeaderEl = document.getElementById('codex-boss-header');
+  const codexRoamingHeaderEl = document.getElementById('codex-roaming-header');
+  const btnToggleCodex = document.getElementById('btn-toggle-codex');
+  const questQueueBadgeEl = document.getElementById('quest-queue-badge');
   const btnExportBackup = document.getElementById('btn-export-backup');
   const inputImportBackup = document.getElementById('input-import-backup');
 
@@ -2150,8 +2158,34 @@
   btnModalUnsocket.addEventListener('click', unsocketItemWithHel);
 
   function renderMonsterCodex() {
+    const defeatedBosses = BOSS_DATABASE.filter(boss => ((gameState.bestiary[boss.id] && gameState.bestiary[boss.id].kills) || 0) > 0);
+    const defeatedRoaming = ROAMING_MONSTER_DATABASE.filter(rm => ((gameState.bestiary[rm.id] && gameState.bestiary[rm.id].kills) || 0) > 0);
+    const defeatedTotal = defeatedBosses.length + defeatedRoaming.length;
+    const totalMonsters = BOSS_DATABASE.length + ROAMING_MONSTER_DATABASE.length;
+
+    if (codexCounterEl) {
+      codexCounterEl.textContent = `ปลดล็อก ${defeatedTotal}/${totalMonsters}`;
+    }
+
+    const isHidden = !!gameState.isCodexHidden;
+    if (codexBodyEl) {
+      codexBodyEl.style.display = isHidden ? 'none' : 'block';
+    }
+    if (btnToggleCodex) {
+      btnToggleCodex.textContent = isHidden ? '▸ แสดง' : '▾ ซ่อน';
+    }
+    if (isHidden) return;
+
+    if (codexEmptyMsgEl) {
+      codexEmptyMsgEl.style.display = defeatedTotal === 0 ? 'block' : 'none';
+    }
+
     codexListEl.innerHTML = '';
-    BOSS_DATABASE.forEach(boss => {
+    if (codexBossHeaderEl) {
+      codexBossHeaderEl.style.display = defeatedBosses.length > 0 ? 'block' : 'none';
+      codexBossHeaderEl.textContent = `⚠️ ดันเจี้ยนบอสที่พิชิตแล้ว (${defeatedBosses.length}/${BOSS_DATABASE.length})`;
+    }
+    defeatedBosses.forEach(boss => {
       const bInfo = gameState.bestiary[boss.id] || { kills: 0 };
       const weakEl = ELEMENT_DATABASE[boss.weakElement];
       const resEl = ELEMENT_DATABASE[boss.resistElement];
@@ -2170,7 +2204,11 @@
 
     if (codexRoamingListEl) {
       codexRoamingListEl.innerHTML = '';
-      ROAMING_MONSTER_DATABASE.forEach(rm => {
+      if (codexRoamingHeaderEl) {
+        codexRoamingHeaderEl.style.display = defeatedRoaming.length > 0 ? 'block' : 'none';
+        codexRoamingHeaderEl.textContent = `🗺️ อสูรบนแผนที่ที่พิชิตแล้ว (${defeatedRoaming.length}/${ROAMING_MONSTER_DATABASE.length})`;
+      }
+      defeatedRoaming.forEach(rm => {
         const bInfo = gameState.bestiary[rm.id] || { kills: 0 };
         const scaled = App.getRoamingMonsterScaledStats(rm, gameState.level || 1);
         const tomeInfo = ELEMENT_DATABASE[rm.dropTomeElement];
@@ -2187,8 +2225,14 @@
         codexRoamingListEl.appendChild(card);
       });
     }
+  }
 
-    codexCounterEl.textContent = `บันทึก ${BOSS_DATABASE.length + ROAMING_MONSTER_DATABASE.length} อสูร`;
+  if (btnToggleCodex) {
+    btnToggleCodex.addEventListener('click', () => {
+      gameState.isCodexHidden = !gameState.isCodexHidden;
+      saveGame();
+      renderMonsterCodex();
+    });
   }
 
   btnExportBackup.addEventListener('click', async () => {
@@ -2717,7 +2761,34 @@
 
   function renderQuestsList() {
     questsListEl.innerHTML = '';
-    gameState.dailyQuests.forEach((quest) => {
+    const ACTIVE_SLOTS = 2;
+    const allQuests = gameState.dailyQuests || [];
+    const claimedCount = allQuests.filter(q => q.claimed).length;
+    const unclaimed = allQuests.filter(q => !q.claimed);
+
+    // Prioritize ready-to-claim quests first, then queued quests in order
+    const readyToClaim = unclaimed.filter(q => q.current >= q.target);
+    const inProgress = unclaimed.filter(q => q.current < q.target);
+    const visibleQuests = [...readyToClaim, ...inProgress].slice(0, ACTIVE_SLOTS);
+    const queuedRemaining = Math.max(0, unclaimed.length - visibleQuests.length);
+
+    if (questQueueBadgeEl) {
+      if (unclaimed.length === 0) {
+        questQueueBadgeEl.textContent = `✓ สำเร็จครบทั้งหมด (${claimedCount}/${allQuests.length})`;
+      } else {
+        questQueueBadgeEl.textContent = `สำเร็จ ${claimedCount}/${allQuests.length}` + (queuedRemaining > 0 ? ` • รอคิวอีก ${queuedRemaining} ภารกิจ` : '');
+      }
+    }
+
+    if (visibleQuests.length === 0) {
+      const doneCard = document.createElement('div');
+      doneCard.className = 'quest-all-done';
+      doneCard.textContent = `✨ พิชิตภารกิจประจำวันครบทั้งหมดแล้ว (${claimedCount}/${allQuests.length}) — รอรีเซ็ตพรุ่งนี้`;
+      questsListEl.appendChild(doneCard);
+      return;
+    }
+
+    visibleQuests.forEach((quest) => {
       const isDone = quest.current >= quest.target;
       const pct = Math.min(100, Math.round((quest.current / quest.target) * 100));
 
@@ -2734,12 +2805,19 @@
         <div class="quest-footer">
           <span>ความคืบหน้า: ${quest.current}/${quest.target} ${quest.unit}</span>
           ${isDone && !quest.claimed
-            ? `<button class="btn-claim-quest" data-qid="${quest.id}">รับรางวัล</button>`
-            : quest.claimed ? `<span>✓ สำเร็จแล้ว</span>` : `<span>ยังไม่เสร็จ</span>`}
+            ? `<button class="btn-claim-quest" data-qid="${quest.id}">รับรางวัล & เปลี่ยนเควส</button>`
+            : `<span>กำลังทำ</span>`}
         </div>
       `;
       questsListEl.appendChild(card);
     });
+
+    if (queuedRemaining > 0) {
+      const hint = document.createElement('div');
+      hint.className = 'quest-queue-hint';
+      hint.textContent = `⏳ มีอีก ${queuedRemaining} ภารกิจรอคิว — เมื่อรับรางวัลจะสลับเควสใหม่ขึ้นมาอัตโนมัติ`;
+      questsListEl.appendChild(hint);
+    }
 
     document.querySelectorAll('.btn-claim-quest').forEach(btn => {
       btn.addEventListener('click', (e) => {
@@ -2749,7 +2827,10 @@
           q.claimed = true;
           gameState.gold += q.rewardGold;
           addExp(q.rewardExp);
-          showToast(`🎁 เคลมภารกิจสำเร็จ! +${q.rewardGold.toLocaleString()} ทอง`);
+          const hasNext = gameState.dailyQuests.some(item => !item.claimed);
+          showToast(hasNext
+            ? `🎁 รับรางวัล +${q.rewardGold.toLocaleString()}G • ส่งภารกิจใหม่เข้าคิวแล้ว!`
+            : `🎉 พิชิตภารกิจประจำวันครบทั้งหมดแล้ว! +${q.rewardGold.toLocaleString()}G`);
           speakVoice(`เคลมภารกิจสำเร็จ ได้รับ ${q.rewardGold} เหรียญทอง`, false, 'ui');
           saveGame();
           renderUI();
@@ -2778,8 +2859,9 @@
     achievementsCounterEl.textContent = `${claimedCount}/${gameState.achievements.length} สำเร็จ`;
     claimedAchCountEl.textContent = claimedCount;
 
-    btnToggleClaimedAch.classList.toggle('active', gameState.hideCompletedAchievements);
-    btnToggleClaimedAch.textContent = gameState.hideCompletedAchievements ? '👁️‍🗨️ แสดงทั้งหมด' : '👁️ ซ่อนที่สำเร็จแล้ว';
+    const isCompact = gameState.compactQuestMode !== false;
+    btnToggleClaimedAch.classList.toggle('active', isCompact);
+    btnToggleClaimedAch.textContent = isCompact ? '📋 ดูทั้งหมด' : '✨ โหมดคิว (3 รายการ)';
 
     const renderCard = (ach) => {
       const isDone = ach.current >= ach.target;
@@ -2807,8 +2889,26 @@
       return card;
     };
 
-    if (gameState.hideCompletedAchievements) {
-      activeItems.forEach(ach => achievementsListEl.appendChild(renderCard(ach)));
+    if (gameState.compactQuestMode !== false) {
+      const sortedActive = [...activeItems].sort((a, b) => {
+        const aReady = a.current >= a.target ? 1 : 0;
+        const bReady = b.current >= b.target ? 1 : 0;
+        if (aReady !== bReady) return bReady - aReady;
+        const aPct = a.target > 0 ? a.current / a.target : 0;
+        const bPct = b.target > 0 ? b.current / b.target : 0;
+        return bPct - aPct;
+      });
+      const visibleAch = sortedActive.slice(0, 3);
+      const queuedAch = Math.max(0, sortedActive.length - visibleAch.length);
+
+      visibleAch.forEach(ach => achievementsListEl.appendChild(renderCard(ach)));
+
+      if (queuedAch > 0) {
+        const hint = document.createElement('div');
+        hint.className = 'quest-queue-hint';
+        hint.textContent = `⏳ แสดง 3 เป้าหมายถัดไป (รอคิวอีก ${queuedAch} รายการ — ผ่านแล้วจะเปลี่ยนให้อัตโนมัติ)`;
+        achievementsListEl.appendChild(hint);
+      }
 
       if (claimedItems.length > 0) {
         achievementsClaimedContainer.style.display = 'block';
@@ -2847,7 +2947,7 @@
   }
 
   btnToggleClaimedAch.addEventListener('click', () => {
-    gameState.hideCompletedAchievements = !gameState.hideCompletedAchievements;
+    gameState.compactQuestMode = !(gameState.compactQuestMode !== false);
     saveGame();
     renderAchievementsList();
   });
