@@ -12,8 +12,8 @@
       name: 'Earthquake Spike',
       thName: 'หอกศิลาทลายพสุธา',
       icon: '🌍',
-      mpCost: 15,
-      baseDamageKm: 0.60,
+      mpCost: 25,
+      baseDamageKm: 0.55,
       color: '#d97706',
       borderColor: '#f59e0b',
       effectType: 'shatter',
@@ -25,8 +25,8 @@
       name: 'Glacial Nova',
       thName: 'ระเบิดเหมันต์เยือกแข็ง',
       icon: '❄️',
-      mpCost: 18,
-      baseDamageKm: 0.65,
+      mpCost: 28,
+      baseDamageKm: 0.60,
       color: '#0284c7',
       borderColor: '#38bdf8',
       effectType: 'freeze',
@@ -38,8 +38,8 @@
       name: 'Hellfire Meteor',
       thName: 'อุกกาบาตเพลิงนรก',
       icon: '🔥',
-      mpCost: 20,
-      baseDamageKm: 0.85,
+      mpCost: 32,
+      baseDamageKm: 0.80,
       color: '#dc2626',
       borderColor: '#ef4444',
       effectType: 'burn',
@@ -51,8 +51,8 @@
       name: 'Tempest Chain',
       thName: 'อัสนีบาตฟาดพิภพ',
       icon: '⚡',
-      mpCost: 18,
-      baseDamageKm: 0.70,
+      mpCost: 30,
+      baseDamageKm: 0.65,
       color: '#ca8a04',
       borderColor: '#eab308',
       effectType: 'charge',
@@ -64,8 +64,8 @@
       name: 'Solar Judgment',
       thName: 'ทัณฑ์แสงพิพากษา',
       icon: '✨',
-      mpCost: 22,
-      baseDamageKm: 0.80,
+      mpCost: 38,
+      baseDamageKm: 0.78,
       color: '#eab308',
       borderColor: '#fde047',
       effectType: 'pierce',
@@ -77,8 +77,8 @@
       name: 'Abyssal Eclipse',
       thName: 'หลุมดำกลืนวิญญาณ',
       icon: '🌑',
-      mpCost: 25,
-      baseDamageKm: 0.95,
+      mpCost: 45,
+      baseDamageKm: 0.92,
       color: '#7e22ce',
       borderColor: '#a855f7',
       effectType: 'siphon',
@@ -115,10 +115,10 @@
       if (!gs || distanceDeltaKm <= 0) return;
 
       const maxMp = this.getMaxMp(gs);
-      // Base regen: 60 MP per 1.0 km (6.0 MP per 100m) + Charm Upgrade (+10% per level)
+      // Base regen: 40 MP per 1.0 km (rebalanced) + Charm Upgrade (+10% per level)
       const charmLevel = (gs.upgrades && gs.upgrades.charm) || 0;
       const charmMpMult = 1 + (charmLevel * 0.10);
-      let regenRate = 60 * charmMpMult;
+      let regenRate = 40 * charmMpMult;
       if (context.isFlowStateActive) regenRate *= 1.5;
       if (context.currentHrZone === 2) regenRate *= 1.35;
 
@@ -134,6 +134,11 @@
 
     getSmartWeaknessSpellKey(gs) {
       if (!gs) return 'fire';
+      // Priority 0: Active Nemesis Rival in Clash/Spell Range
+      const nemSnap = App.NemesisEngine?.getRaceSnapshot ? App.NemesisEngine.getRaceSnapshot() : null;
+      if (nemSnap && nemSnap.isRaceActive && Math.abs(nemSnap.gapMeters) <= 120 && nemSnap.nemesis?.weakElement && App.SPELL_DATABASE[nemSnap.nemesis.weakElement]) {
+        return nemSnap.nemesis.weakElement;
+      }
       // Priority 1: Active Roaming Field Monster weakness
       const activeEncounter = App.MapEngine?.getActiveEncounter ? App.MapEngine.getActiveEncounter() : null;
       if (activeEncounter && activeEncounter.weakElement && App.SPELL_DATABASE[activeEncounter.weakElement]) {
@@ -320,9 +325,12 @@
         extraEffectText = ` (+${bonusGold}🪙 +${bonusExp} EXP)`;
       }
 
-      // Apply elemental damage to active Roaming Field Monster as well
+      // Apply elemental damage to active Roaming Field Monster & Nemesis Rival
       if (App.MapEngine && App.MapEngine.applyElementalSpellToEncounter) {
         App.MapEngine.applyElementalSpellToEncounter(baseSpellDmg, spell.element);
+      }
+      if (App.NemesisEngine && App.NemesisEngine.applySpellDamage) {
+        App.NemesisEngine.applySpellDamage(baseSpellDmg, spell.element);
       }
 
       gs.bossHpRemain = Math.max(0, gs.bossHpRemain - finalBossDmg);

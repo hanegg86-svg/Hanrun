@@ -2988,3 +2988,35 @@ body.theme-diablo .game-toast {
   color: #fde6a8;
   box-shadow: 0 6px 28px rgba(0, 0, 0, 0.92), 0 0 18px rgba(200, 155, 75, 0.3);
 }
+
+
+/* ==========================================================================
+   V37: DISABLE ATTACK FLASH EFFECTS & BOSS RESET BUTTON
+   ========================================================================== */
+#screen-flash-overlay {
+  display: none !important;
+  opacity: 0 !important;
+}
+
+.boss-card.hit-flash,
+.boss-card.weak-flash {
+  animation: none !important;
+  filter: none !important;
+}
+
+.btn-boss-reset {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(200, 155, 75, 0.35);
+  color: #e6c278;
+  font-size: 0.6rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.btn-sim-nemesis {
+  background: #450a0a;
+  border-color: #f59e0b;
+  color: #fde68a;
+}

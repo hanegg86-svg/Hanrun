@@ -302,7 +302,7 @@
       gameState.roamingMonsters = Array.isArray(saved.roamingMonsters) ? saved.roamingMonsters : [];
       gameState.streak = Object.assign({}, freshTemplate.streak, saved.streak || {});
       gameState.career = Object.assign({}, freshTemplate.career, saved.career || {});
-      gameState.dailyQuests = saved.dailyQuests || generateDailyQuests();
+      gameState.dailyQuests = saved.dailyQuests || generateDailyQuests(gameState.level || 1);
       gameState.achievements = saved.achievements || generateAchievements();
       gameState.ultimateCharge = typeof saved.ultimateCharge === 'number' ? Math.min(300, saved.ultimateCharge) : 0;
       gameState.bossLoopCycle = typeof saved.bossLoopCycle === 'number' ? saved.bossLoopCycle : 0;
@@ -321,13 +321,16 @@
       );
       gameState.spellLevels = Object.assign({}, freshTemplate.spellLevels, saved.spellLevels || {});
       gameState.spellTomes = Object.assign({}, freshTemplate.spellTomes, saved.spellTomes || {});
+      gameState.nemesis = saved.nemesis || (App.createDefaultNemesis ? App.createDefaultNemesis(gameState.level || 1, 1) : null);
       gameState.statsTrack = Object.assign({
         berserkSeconds: 0,
         ultCastCount: 0,
         goblinCaughtCount: 0,
         flowStateCount: 0,
         roamingKills: 0,
-        spellsCastCount: 0
+        spellsCastCount: 0,
+        nemesisWins: 0,
+        nemesisKoWins: 0
       }, saved.statsTrack || {});
     } else {
       gameState = freshTemplate;
@@ -393,7 +396,7 @@
       }
     });
 
-    const defaultDqs = generateDailyQuests();
+    const defaultDqs = generateDailyQuests(gameState.level || 1);
     defaultDqs.forEach(defQ => {
       const existing = gameState.dailyQuests.find(q => q.id === defQ.id);
       if (!existing) {
@@ -413,18 +416,22 @@
     }
 
     const activeRun = await DB.getActiveRun();
-    if (!isRunning && !activeRun) {
-      gameState.bossLoopCycle = 0;
-      gameState.bossIndex = 0;
-      gameState.bossHpRemain = getBossMaxHp(0, 0);
-      if (App.CombatEngine) App.CombatEngine.resetBossState();
-    } else if (activeRun) {
+    if (activeRun) {
       if (typeof activeRun.bossIndex === 'number') gameState.bossIndex = activeRun.bossIndex;
       if (typeof activeRun.bossHpRemain === 'number') gameState.bossHpRemain = activeRun.bossHpRemain;
       if (typeof activeRun.bossLoopCycle === 'number') gameState.bossLoopCycle = activeRun.bossLoopCycle;
       if (App.CombatEngine) App.CombatEngine.restoreBossVulnerableTimer(activeRun.bossVulnerableTimer || 0);
     }
 
+    // Clamp bossIndex & bossHpRemain safely for persistent progression
+    if (typeof gameState.bossIndex !== 'number' || gameState.bossIndex < 0 || gameState.bossIndex >= BOSS_DATABASE.length) {
+      gameState.bossIndex = 0;
+    }
+    const maxHpGuard = getBossMaxHp(gameState.bossIndex, gameState.bossLoopCycle || 0);
+    if (typeof gameState.bossHpRemain !== 'number' || isNaN(gameState.bossHpRemain) || gameState.bossHpRemain <= 0 || gameState.bossHpRemain > maxHpGuard) {
+      gameState.bossHpRemain = maxHpGuard;
+    }
+    if (App.NemesisEngine) App.NemesisEngine.ensureNemesisState(gameState);
     verifyDailyAndStreakReset();
     await DB.savePlayerState(gameState);
   }
@@ -453,7 +460,7 @@
       if (achStreak14) achStreak14.current = Math.min(achStreak14.target, gameState.streak.count || 1);
 
       gameState.lastDailyDate = today;
-      gameState.dailyQuests = generateDailyQuests();
+      gameState.dailyQuests = generateDailyQuests(gameState.level || 1);
       saveGame();
     }
   }
@@ -471,7 +478,7 @@
   let currentGpxTrack = [];
   let lastFinishedRunTimestamp = null;
   let toastTimer = null;
-  let bossFlashTimer = null;
+  let lastGpsMoveTime = Date.now();
 
   function createEmptySessionStats() {
     return {
@@ -1071,15 +1078,8 @@
     }, 2800);
   }
 
-  function flashBossHit(isStrong = false) {
-    if (!bossCardEl) return;
-    bossCardEl.classList.remove('hit-flash', 'weak-flash');
-    void bossCardEl.offsetWidth;
-    bossCardEl.classList.add(isStrong ? 'weak-flash' : 'hit-flash');
-    if (bossFlashTimer) clearTimeout(bossFlashTimer);
-    bossFlashTimer = setTimeout(() => {
-      bossCardEl.classList.remove('hit-flash', 'weak-flash');
-    }, 480);
+  function flashBossHit() {
+    // Disabled flashing brightness effect per user preference
   }
 
   function triggerOverdriveBuff(seconds = 60) {
@@ -2588,6 +2588,9 @@
     if (App.MagicEngine && App.MagicEngine.renderMagicHUD) {
       App.MagicEngine.renderMagicHUD();
     }
+    if (App.NemesisEngine && App.NemesisEngine.renderRaceBanner) {
+      App.NemesisEngine.renderRaceBanner();
+    }
 
     const ultCharge = Math.min(300, Math.floor(gameState.ultimateCharge));
     const stockCount = Math.floor(ultCharge / 100);
@@ -2900,6 +2903,9 @@
     renderHUD();
     if (App.MagicEngine && App.MagicEngine.renderTomesGrimoire) {
       App.MagicEngine.renderTomesGrimoire();
+    }
+    if (App.NemesisEngine && App.NemesisEngine.renderProfileCard) {
+      App.NemesisEngine.renderProfileCard();
     }
     renderEquipmentAndInventory();
     renderRuneStash();
@@ -3276,10 +3282,8 @@
   }
 
   async function startRunEngine() {
+    lastGpsMoveTime = Date.now();
     if (runSeconds === 0) {
-      gameState.bossLoopCycle = 0;
-      gameState.bossIndex = 0;
-      gameState.bossHpRemain = getBossMaxHp(0, 0);
       if (App.CombatEngine) App.CombatEngine.resetSessionCombat();
       if (App.MapEngine) App.MapEngine.ensureMonstersSpawned();
       if (App.MagicEngine) {
@@ -3306,6 +3310,7 @@
       if (App.MapEngine) App.MapEngine.tickSecond();
       if (App.CombatEngine) App.CombatEngine.tickSecond();
       if (App.MagicEngine) App.MagicEngine.tickSecond();
+      if (App.NemesisEngine) App.NemesisEngine.tickSecond();
 
       if (runSeconds % 3 === 0) saveCurrentActiveRun();
       if (tempestCritBuffSeconds > 0) tempestCritBuffSeconds--;
@@ -3385,6 +3390,7 @@
           const speedKmh = deltaKm / (timeDeltaSec / 3600);
 
           if (speedKmh >= 1.2 && speedKmh <= 26.0) {
+            lastGpsMoveTime = now;
             runDistanceKm += deltaKm;
             recordPaceSample(now, runDistanceKm);
             currentGpxTrack.push({ lat: latitude, lon: longitude, ele: altitude || 0, time: now });
@@ -3451,9 +3457,6 @@
       btnRunText.textContent = 'เริ่มออกล่า';
       btnFinishRun.setAttribute('disabled', 'true');
 
-      gameState.bossLoopCycle = 0;
-      gameState.bossIndex = 0;
-      gameState.bossHpRemain = getBossMaxHp(0, 0);
       if (App.CombatEngine) App.CombatEngine.resetSessionCombat();
 
       renderUI();
@@ -3535,9 +3538,6 @@
 
     resetSessionVisualsAndBuffers();
 
-    gameState.bossLoopCycle = 0;
-    gameState.bossIndex = 0;
-    gameState.bossHpRemain = getBossMaxHp(0, 0);
     if (App.CombatEngine) App.CombatEngine.resetSessionCombat();
 
     saveGame();
@@ -3643,6 +3643,7 @@
       }
       runDistanceKm += km;
       const now = Date.now();
+      lastGpsMoveTime = now;
       recordPaceSample(now, runDistanceKm);
 
       if (App.MapEngine) {
@@ -3667,6 +3668,9 @@
     },
     simulateApproachNearest() {
       if (App.MapEngine) App.MapEngine.simulateApproachNearest();
+    },
+    triggerNemesis() {
+      if (App.NemesisEngine) App.NemesisEngine.startRace(true);
     }
   };
 
@@ -3878,27 +3882,8 @@
     setTimeout(() => el.remove(), 1180);
   }
 
-  let screenFlashTimer = null;
-  function triggerScreenVfx(kind = 'crimson', shake = false) {
-    const overlay = document.getElementById('screen-flash-overlay');
-    if (overlay) {
-      overlay.className = '';
-      void overlay.offsetWidth;
-      overlay.classList.add(`flash-${kind}`);
-      if (screenFlashTimer) clearTimeout(screenFlashTimer);
-      screenFlashTimer = setTimeout(() => {
-        overlay.className = '';
-      }, 260);
-    }
-    if (shake) {
-      const container = document.querySelector('.app-container');
-      if (container) {
-        container.classList.remove('impact-shake');
-        void container.offsetWidth;
-        container.classList.add('impact-shake');
-        setTimeout(() => container.classList.remove('impact-shake'), 340);
-      }
-    }
+  function triggerScreenVfx() {
+    // Disabled screen flash & shake effects per user preference
   }
 
   function spawnTouchRipple(x, y, variant = '') {
@@ -4051,8 +4036,42 @@
   }
   initDiabloEmbers();
 
-  // Expose Core Bridge for CombatEngine, MagicEngine & MapEngine
+  // Manual Reset Boss to Tier I button handler
+  const btnResetBossTier = document.getElementById('btn-reset-boss-tier');
+  if (btnResetBossTier) {
+    btnResetBossTier.addEventListener('click', () => {
+      if (isRunning) {
+        showToast('กรุณาหยุดวิ่งชั่วคราวก่อนรีเซ็ตบอส');
+        return;
+      }
+      gameState.bossLoopCycle = 0;
+      gameState.bossIndex = 0;
+      gameState.bossHpRemain = getBossMaxHp(0, 0);
+      if (App.CombatEngine) App.CombatEngine.resetBossState();
+      saveGame();
+      renderUI();
+      showToast('🔄 รีเซ็ตบอสกลับสู่ Tier I (Gargoyle of the Crypt) เรียบร้อย');
+    });
+  }
+
+  async function getBaselineRunnerPace() {
+    try {
+      const history = await DB.getAllRunHistory();
+      const valid = history.filter(r => r.distanceKm >= 0.5 && r.durationSeconds >= 120).slice(0, 5);
+      if (valid.length === 0) return null;
+      const totalKm = valid.reduce((s, r) => s + r.distanceKm, 0);
+      const totalSec = valid.reduce((s, r) => s + r.durationSeconds, 0);
+      if (totalKm <= 0) return null;
+      return (totalSec / 60) / totalKm;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Expose Core Bridge for CombatEngine, MagicEngine, MapEngine & NemesisEngine
   App.core = {
+    getSecondsSinceLastMove: () => Math.max(0, Math.floor((Date.now() - lastGpsMoveTime) / 1000)),
+    getBaselineRunnerPace,
     getGameState: () => gameState,
     saveGame,
     renderUI,

@@ -218,15 +218,19 @@
     return 'Shadow Initiate';
   };
 
-  App.generateDailyQuests = function () {
+  App.generateDailyQuests = function (playerLevel = 1) {
+    const lv = Math.max(1, playerLevel || 1);
+    const levelNextExp = Math.floor(1000 * Math.pow(1.35, Math.min(35, lv - 1)));
+    const baseGold = Math.floor(350 * Math.pow(1.18, Math.min(35, lv - 1)));
     return [
-      { id: 'dq_dist', name: 'สำรวจอเวจีลึก: สะสมระยะทาง 8.0 กม.', target: 8.0, current: 0.0, unit: 'กม.', rewardExp: 320000, rewardGold: 35000, claimed: false },
-      { id: 'dq_time', name: 'สมาธิจิตนักล่า: วิ่งสะสมเวลา 45 นาที', target: 2700, current: 0, unit: 'วินาที', rewardExp: 380000, rewardGold: 40000, claimed: false },
-      { id: 'dq_cal', name: 'ผลาญพลังเวท: เผาผลาญ 550 kcal', target: 550, current: 0, unit: 'kcal', rewardExp: 300000, rewardGold: 32000, claimed: false },
-      { id: 'dq_boss', name: 'ล่าสังหารห้าชีพ: โค่นบอส 5 ตัว', target: 5, current: 0, unit: 'ตัว', rewardExp: 500000, rewardGold: 65000, claimed: false },
-      { id: 'dq_crit', name: 'สังหารจุดตาย: โจมตีคริติคอล 60 ครั้ง', target: 60, current: 0, unit: 'ครั้ง', rewardExp: 420000, rewardGold: 45000, claimed: false },
-      { id: 'dq_frenzy', name: 'คลั่งศึกอเวจี: รักษาสภาวะ Berserk/Zone 3 นาน 10 นาที', target: 600, current: 0, unit: 'วินาที', rewardExp: 450000, rewardGold: 48000, claimed: false },
-      { id: 'dq_ult', name: 'เพลงดาบเงาปลิดชีพ: ร่าย Shadow Slash 10 ครั้ง', target: 10, current: 0, unit: 'ครั้ง', rewardExp: 360000, rewardGold: 38000, claimed: false }
+      { id: 'dq_dist', name: 'สำรวจอเวจีลึก: สะสมระยะทาง 5.0 กม.', target: 5.0, current: 0.0, unit: 'กม.', rewardExp: Math.floor(levelNextExp * 0.70), rewardGold: Math.floor(baseGold * 1.2), claimed: false },
+      { id: 'dq_time', name: 'สมาธิจิตนักล่า: วิ่งสะสมเวลา 30 นาที', target: 1800, current: 0, unit: 'วินาที', rewardExp: Math.floor(levelNextExp * 0.80), rewardGold: Math.floor(baseGold * 1.3), claimed: false },
+      { id: 'dq_cal', name: 'ผลาญพลังเวท: เผาผลาญ 350 kcal', target: 350, current: 0, unit: 'kcal', rewardExp: Math.floor(levelNextExp * 0.65), rewardGold: Math.floor(baseGold * 1.1), claimed: false },
+      { id: 'dq_boss', name: 'ล่าสังหารอสูร: โค่นบอส 2 ตัว', target: 2, current: 0, unit: 'ตัว', rewardExp: Math.floor(levelNextExp * 1.00), rewardGold: Math.floor(baseGold * 1.8), claimed: false },
+      { id: 'dq_crit', name: 'สังหารจุดตาย: โจมตีคริติคอล 40 ครั้ง', target: 40, current: 0, unit: 'ครั้ง', rewardExp: Math.floor(levelNextExp * 0.75), rewardGold: Math.floor(baseGold * 1.3), claimed: false },
+      { id: 'dq_frenzy', name: 'คลั่งศึกอเวจี: รักษาสภาวะ Berserk/Zone 3 นาน 5 นาที', target: 300, current: 0, unit: 'วินาที', rewardExp: Math.floor(levelNextExp * 0.85), rewardGold: Math.floor(baseGold * 1.4), claimed: false },
+      { id: 'dq_ult', name: 'เพลงดาบเงาปลิดชีพ: ร่าย Shadow Slash 5 ครั้ง', target: 5, current: 0, unit: 'ครั้ง', rewardExp: Math.floor(levelNextExp * 0.75), rewardGold: Math.floor(baseGold * 1.2), claimed: false },
+      { id: 'dq_nemesis', name: 'ดวลคู่ปรับแห่งเงา: แข่งขันกับ Nemesis 1 ครั้ง', target: 1, current: 0, unit: 'ครั้ง', rewardExp: Math.floor(levelNextExp * 0.90), rewardGold: Math.floor(baseGold * 1.6), claimed: false }
     ];
   };
 
@@ -263,7 +267,10 @@
       { id: 'ach_streak14', name: 'Iron Will Discipline (วินัยเหล็กกล้า 14 วัน)', desc: 'ทำสถิติออกล่าต่อเนื่อง Streak ครบ 14 วัน', target: 14, current: 0, unit: 'วัน', rewardExp: 120000, rewardGold: 30000, claimed: false },
       { id: 'ach_ult150', name: 'Shadow Sword Deity (เทพดาบเงาพันเล่ม)', desc: 'ปลดปล่อยท่าไม้ตาย Shadow Slash รวม 150 ครั้ง', target: 150, current: 0, unit: 'ครั้ง', rewardExp: 160000, rewardGold: 40000, claimed: false },
       { id: 'ach_goblin25', name: "Goblin's Worst Nightmare (ฝันร้ายแห่งเผ่าโกบลิน)", desc: 'สยบโกบลินเงาหลบหนีสำเร็จ 25 ครั้ง', target: 25, current: 0, unit: 'ครั้ง', rewardExp: 140000, rewardGold: 35000, claimed: false },
-      { id: 'ach_flow60', name: 'Zenith Flow Master (มหาผู้ตรัสรู้โฟลว์สเตท)', desc: 'เข้าสู่สภาวะ Flow State สะสม 60 ครั้ง', target: 60, current: 0, unit: 'ครั้ง', rewardExp: 130000, rewardGold: 32000, claimed: false }
+      { id: 'ach_flow60', name: 'Zenith Flow Master (มหาผู้ตรัสรู้โฟลว์สเตท)', desc: 'เข้าสู่สภาวะ Flow State สะสม 60 ครั้ง', target: 60, current: 0, unit: 'ครั้ง', rewardExp: 130000, rewardGold: 32000, claimed: false },
+      { id: 'ach_nemesis_first', name: 'Rival Vanquisher (ผู้พิชิตคู่ปรับครั้งแรก)', desc: 'ชนะการวิ่งแข่งคู่ปรับ Nemesis สำเร็จ 1 ครั้ง', target: 1, current: 0, unit: 'ครั้ง', rewardExp: 4500, rewardGold: 1200, claimed: false },
+      { id: 'ach_nemesis_5', name: 'Nemesis Dominator (จ้าวสนามเหนือคู่ปรับ)', desc: 'เอาชนะคู่ปรับ Nemesis สะสมครบ 5 ครั้ง', target: 5, current: 0, unit: 'ครั้ง', rewardExp: 35000, rewardGold: 9000, claimed: false },
+      { id: 'ach_nemesis_ko', name: 'Shadow Knockout (น็อกคู่ปรับกลางสนาม)', desc: 'น็อกเอาต์คู่ปรับ Nemesis (KO) ก่อนเข้าเส้นชัย 3 ครั้ง', target: 3, current: 0, unit: 'ครั้ง', rewardExp: 42000, rewardGold: 11000, claimed: false }
     ];
   };
 
@@ -350,13 +357,16 @@
       hideCompletedAchievements: false,
       isClaimedAchAccordionOpen: false,
       autoCastMode: 'off',
+      nemesis: App.createDefaultNemesis ? App.createDefaultNemesis(1, 1) : null,
       statsTrack: {
         berserkSeconds: 0,
         ultCastCount: 0,
         goblinCaughtCount: 0,
         flowStateCount: 0,
         roamingKills: 0,
-        spellsCastCount: 0
+        spellsCastCount: 0,
+        nemesisWins: 0,
+        nemesisKoWins: 0
       },
       career: {
         totalRuns: 0,

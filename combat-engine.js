@@ -41,6 +41,9 @@
       lastGoblinTriggerKm = 0.0;
       const goblinBannerEl = document.getElementById('goblin-banner');
       if (goblinBannerEl) goblinBannerEl.style.display = 'none';
+      if (App.NemesisEngine && App.NemesisEngine.resetSessionRace) {
+        App.NemesisEngine.resetSessionRace();
+      }
     },
 
     getCombatSnapshot() {
@@ -624,6 +627,14 @@
         });
       }
 
+      if (App.NemesisEngine && App.NemesisEngine.onPlayerDistanceDelta) {
+        App.NemesisEngine.onPlayerDistanceDelta(distanceDeltaKm, baseDamageForField, {
+          isCrit,
+          isFlowStateActive: updatedFlags.isFlowStateActive,
+          currentHrZone: updatedFlags.currentHrZone
+        });
+      }
+
       gs.bossHpRemain = Math.max(0, gs.bossHpRemain - effectiveDamage);
 
       if (gs.bossHpRemain <= 0.001) {
@@ -700,6 +711,9 @@
       if (App.MapEngine) {
         App.MapEngine.applyUltimateBurstToEncounter(burstDamageKm);
       }
+      if (App.NemesisEngine && App.NemesisEngine.applyUltimateDamage) {
+        App.NemesisEngine.applyUltimateDamage(burstDamageKm);
+      }
 
       const tempestBonusSec = setCounts.darktempest >= 2 ? 20 : 0;
       App.core.triggerOverdriveBuff(tierOverdriveSec[tier] + tempestBonusSec);
@@ -753,6 +767,11 @@
       // Skip Boss Healing ticks if Boss is Frozen by Ice Magic (Glacial Nova)!
       const isFrozen = App.MagicEngine && App.MagicEngine.isBossFrozen ? App.MagicEngine.isBossFrozen() : false;
       if (isFrozen) return;
+
+      // 15-second GPS Stall / Traffic-Light Grace Period before slow-pace boss penalties trigger
+      const secondsSinceMove = App.core.getSecondsSinceLastMove ? App.core.getSecondsSinceLastMove() : 999;
+      const rollingPaceNow = App.core.getRecentRollingPace();
+      if (rollingPaceNow === null && secondsSinceMove < 15) return;
 
       const currentBoss = App.BOSS_DATABASE[gs.bossIndex];
       const bossMaxHp = App.getBossMaxHp(gs.bossIndex, gs.bossLoopCycle || 0);

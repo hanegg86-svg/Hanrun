@@ -685,6 +685,26 @@
         marker.bindPopup(`<strong>${m.name} (LV.${m.level})</strong><br>ระยะห่าง: ${distM} ม.<br>HP: ${m.hpRemainKm.toFixed(2)} กม.${tomeLine}${statusLine}`);
         monsterMarkersLayer.addLayer(marker);
       });
+
+      // Render Nemesis Rival Marker during active race
+      if (App.NemesisEngine && App.NemesisEngine.getRaceSnapshot) {
+        const snap = App.NemesisEngine.getRaceSnapshot();
+        if (snap && snap.isRaceActive && snap.nemesis) {
+          const offsetKm = Math.max(-0.45, Math.min(0.45, -(snap.gapMeters / 1000)));
+          const rLat = playerLat + (offsetKm / 111.32);
+          const rLon = playerLon + (0.015 / (111.32 * Math.cos(playerLat * Math.PI / 180)));
+          const rIcon = L.divIcon({
+            className: 'dark-nemesis-pin',
+            html: `<span>${snap.nemesis.avatar || '🥷'}</span>`,
+            iconSize: [34, 34],
+            iconAnchor: [17, 17]
+          });
+          const rMarker = L.marker([rLat, rLon], { icon: rIcon });
+          const gapTxt = snap.gapMeters >= 0 ? `คุณนำ +${snap.gapMeters} ม.` : `คู่ปรับนำ ${Math.abs(snap.gapMeters)} ม.`;
+          rMarker.bindPopup(`<strong>🥷 คู่ปรับ ${snap.nemesis.name} (LV.${snap.nemesis.level})</strong><br>${gapTxt}<br>HP: ${snap.nemesisHpRemainKm.toFixed(2)}/${snap.nemesisMaxHpKm.toFixed(2)} กม.`);
+          monsterMarkersLayer.addLayer(rMarker);
+        }
+      }
     },
 
     renderOfflineRadar(gs, canvas) {
@@ -768,6 +788,26 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(m.mapIcon || m.avatar, px, py);
       });
+
+      // Render Nemesis Rival on Offline Radar
+      if (App.NemesisEngine && App.NemesisEngine.getRaceSnapshot) {
+        const snap = App.NemesisEngine.getRaceSnapshot();
+        if (snap && snap.isRaceActive && snap.nemesis) {
+          const clampedM = Math.max(-450, Math.min(450, -snap.gapMeters));
+          const ry = cy - (clampedM / 500) * maxR;
+          ctx.beginPath();
+          ctx.arc(cx, ry, 11, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(220, 38, 38, 0.35)';
+          ctx.fill();
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.font = '15px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(snap.nemesis.avatar || '🥷', cx, ry);
+        }
+      }
     },
 
     renderRoamingList(gs) {

@@ -61,7 +61,10 @@
       <section class="boss-card" id="boss-card">
         <div class="boss-header">
           <span class="boss-tag">⚠️ ดันเจี้ยนบอส</span>
-          <span class="boss-tier" id="boss-tier">TIER I</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button class="btn-boss-reset" id="btn-reset-boss-tier" type="button" title="รีเซ็ตบอสกลับ Tier I">🔄 Tier I</button>
+            <span class="boss-tier" id="boss-tier">TIER I</span>
+          </div>
         </div>
         <div class="boss-body">
           <div class="boss-visual">
@@ -134,6 +137,23 @@
       <!-- Run Tracker HUD -->
       <section class="run-hud" id="run-hud">
         <!-- Event Banners -->
+        <div class="nemesis-race-banner" id="nemesis-race-banner" style="display: none;">
+          <div class="nemesis-race-top">
+            <span class="nemesis-race-title" id="nemesis-race-title">🥷 Vexor (LV.1)</span>
+            <span class="nemesis-gap-badge clash" id="nemesis-race-gap">สูสี (0 ม.)</span>
+          </div>
+          <div class="nemesis-track-wrapper">
+            <div class="nemesis-track-line"></div>
+            <span class="nemesis-track-pin pin-rival" id="nemesis-track-rival" style="left: 2%;">🥷</span>
+            <span class="nemesis-track-pin pin-player" id="nemesis-track-player" style="left: 0%;">🏃</span>
+            <span class="nemesis-track-finish">🏁</span>
+          </div>
+          <div class="nemesis-race-hp-track">
+            <div class="nemesis-race-hp-fill" id="nemesis-race-hp-fill" style="width: 100%;"></div>
+          </div>
+          <div class="nemesis-race-status" id="nemesis-race-status">กำลังแข่งขัน...</div>
+        </div>
+
         <div class="goblin-banner" id="goblin-banner" style="display: none;">
           <div class="goblin-header-row">
             <span class="goblin-tag">👺 โกบลินเงาหลบหนี!</span>
@@ -293,6 +313,7 @@
           <button class="btn-sim-add" type="button" onclick="window.shadowStrider.simulateStep(1.0)">+1.0 กม.</button>
           <button class="btn-sim-add btn-sim-goblin" type="button" onclick="window.shadowStrider.triggerGoblin()">👺 สปอว์นโกบลิน</button>
           <button class="btn-sim-add btn-sim-monster" type="button" onclick="window.shadowStrider.simulateApproachNearest()">🎯 ประชิดอสูร (80ม.)</button>
+          <button class="btn-sim-add btn-sim-nemesis" type="button" onclick="window.shadowStrider.triggerNemesis()">🥷 ท้าดวล Nemesis</button>
         </div>
       </section>
     </main>
@@ -359,6 +380,15 @@
             <button class="btn-stat-add" id="btn-add-agi" type="button" title="อัปเกรด AGI">+</button>
           </div>
         </div>
+      </section>
+
+      <!-- Nemesis Shadow Rival Profile Section -->
+      <section class="nemesis-section" id="nemesis-profile-section">
+        <div class="section-title-row">
+          <h2 class="section-title">🥷 คู่ปรับแห่งเงา (Nemesis Rival)</h2>
+          <span class="tomes-hint" style="color:#fca5a5;border-color:rgba(239,68,68,0.4);background:rgba(239,68,68,0.12);">พัฒนาตามคุณ</span>
+        </div>
+        <div id="nemesis-profile-body"></div>
       </section>
 
       <!-- Elemental Spell Tomes Grimoire Section -->
@@ -561,7 +591,7 @@
         <div class="section-title-row">
           <div>
             <h2 class="section-title">ภารกิจประจำวัน (Daily Quests)</h2>
-            <div class="quest-boost-tag">🔥 ผลตอบแทน 10 เท่า!</div>
+            <div class="quest-boost-tag">⚖️ รางวัลสเกลตามเลเวลตัวละคร</div>
           </div>
           <span class="quest-refresh-time" id="quest-date">วันนี้</span>
         </div>
@@ -999,6 +1029,7 @@
   <script src="magic-engine.js"></script>
   <script src="map-engine.js"></script>
   <script src="combat-engine.js"></script>
+  <script src="nemesis-engine.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
