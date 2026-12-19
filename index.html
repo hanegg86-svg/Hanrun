@@ -475,16 +475,21 @@
       </section>
 
       <!-- Rune Stash Section -->
-      <section class="rune-stash-section">
+      <section class="rune-stash-section" id="rune-stash-section">
         <div class="section-title-row">
-          <h2 class="section-title">คลังหินรูนโบราณ (Rune Stash)</h2>
-          <div style="display: flex; align-items: center; gap: 6px;">
-            <span class="rune-count-summary" id="rune-count-summary">ครอบครอง 0 ก้อน</span>
-            <button class="btn-runeword-codex" id="btn-open-runeword-codex" type="button">📖 คัมภีร์คำรูน (9 เซ็ต)</button>
+          <h2 class="section-title">คลังหินรูน</h2>
+          <div class="rune-header-actions">
+            <span class="rune-count-summary" id="rune-count-summary">0 ก้อน</span>
+            <button class="btn-runeword-codex" id="btn-open-runeword-codex" type="button">📖 คำรูน (20 เซ็ต)</button>
+            <button class="btn-toggle-codex" id="btn-toggle-rune-stash" type="button">▾ ซ่อน</button>
           </div>
         </div>
-        <p class="rune-stash-hint">หินรูนจากการพิชิตบอส มอนสเตอร์พิเศษ และหีบสมบัติ นำมาฝังลงช่องเจาะ (Sockets) เพื่อปลุกพลังคำรูนลับ (Runewords)</p>
-        <div class="rune-grid" id="rune-grid"></div>
+        <div class="rune-stash-body" id="rune-stash-body">
+          <div class="codex-empty-msg" id="rune-empty-msg" style="display: none;">
+            ยังไม่มีหินรูนในคลัง — ออกวิ่งปราบบอส อสูรพิเศษ หรือเปิดหีบสมบัติเพื่อสะสม
+          </div>
+          <div class="rune-grid" id="rune-grid"></div>
+        </div>
       </section>
     </section>
 
@@ -1013,7 +1018,7 @@
         <div class="modal-header">
           <span class="modal-item-icon">📖</span>
           <div class="modal-header-info">
-            <h3 class="modal-item-name">คัมภีร์คำรูนโบราณ (9 เซ็ต)</h3>
+            <h3 class="modal-item-name">คัมภีร์คำรูนโบราณ (20 เซ็ต)</h3>
             <span class="modal-item-rarity" style="color: #c084fc;">เรียงลำดับหินรูนให้ตรงตามช่องเจาะ</span>
           </div>
         </div>

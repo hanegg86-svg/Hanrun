@@ -309,6 +309,7 @@
       gameState.isHistoryCollapsed = typeof saved.isHistoryCollapsed === 'boolean' ? saved.isHistoryCollapsed : false;
       gameState.hideCompletedAchievements = typeof saved.hideCompletedAchievements === 'boolean' ? saved.hideCompletedAchievements : true;
       gameState.isCodexHidden = typeof saved.isCodexHidden === 'boolean' ? saved.isCodexHidden : false;
+      gameState.isRuneStashHidden = typeof saved.isRuneStashHidden === 'boolean' ? saved.isRuneStashHidden : false;
       gameState.compactQuestMode = typeof saved.compactQuestMode === 'boolean' ? saved.compactQuestMode : true;
       gameState.isClaimedAchAccordionOpen = typeof saved.isClaimedAchAccordionOpen === 'boolean' ? saved.isClaimedAchAccordionOpen : false;
       gameState.autoMagicMode = typeof saved.autoMagicMode === 'boolean' ? saved.autoMagicMode : false;
@@ -1011,6 +1012,9 @@
 
   const runeCountSummaryEl = document.getElementById('rune-count-summary');
   const runeGridEl = document.getElementById('rune-grid');
+  const runeStashBodyEl = document.getElementById('rune-stash-body');
+  const runeEmptyMsgEl = document.getElementById('rune-empty-msg');
+  const btnToggleRuneStash = document.getElementById('btn-toggle-rune-stash');
   const btnOpenRunewordCodex = document.getElementById('btn-open-runeword-codex');
   const runewordCodexModalEl = document.getElementById('runeword-codex-modal');
   const runewordCodexListEl = document.getElementById('runeword-codex-list');
@@ -1746,16 +1750,46 @@
 
   function renderRuneStash() {
     if (!runeGridEl || !runeCountSummaryEl) return;
-    runeGridEl.innerHTML = '';
     let totalRunes = 0;
+    const ownedKeys = [];
 
     Object.keys(RUNE_DATABASE).forEach(rKey => {
+      const count = gameState.runeStash[rKey] || 0;
+      if (count > 0) {
+        totalRunes += count;
+        ownedKeys.push(rKey);
+      }
+    });
+
+    runeCountSummaryEl.textContent = ownedKeys.length > 0
+      ? `${totalRunes} ก้อน (${ownedKeys.length} ชนิด)`
+      : '0 ก้อน';
+
+    const isHidden = !!gameState.isRuneStashHidden;
+    if (runeStashBodyEl) {
+      runeStashBodyEl.style.display = isHidden ? 'none' : 'block';
+    }
+    if (btnToggleRuneStash) {
+      btnToggleRuneStash.textContent = isHidden ? '▸ แสดง' : '▾ ซ่อน';
+    }
+    if (isHidden) return;
+
+    runeGridEl.innerHTML = '';
+    if (ownedKeys.length === 0) {
+      if (runeEmptyMsgEl) runeEmptyMsgEl.style.display = 'block';
+      runeGridEl.style.display = 'none';
+      return;
+    }
+
+    if (runeEmptyMsgEl) runeEmptyMsgEl.style.display = 'none';
+    runeGridEl.style.display = 'grid';
+
+    ownedKeys.forEach(rKey => {
       const r = RUNE_DATABASE[rKey];
       const count = gameState.runeStash[rKey] || 0;
-      totalRunes += count;
-
       const card = document.createElement('div');
-      card.className = `rune-card ${count > 0 ? 'has-rune' : ''}`;
+      card.className = 'rune-card has-rune';
+      card.title = r.statDesc;
       card.innerHTML = `
         <span class="rune-card-icon">${r.icon}</span>
         <span class="rune-card-name">${r.name}</span>
@@ -1764,8 +1798,14 @@
       `;
       runeGridEl.appendChild(card);
     });
+  }
 
-    runeCountSummaryEl.textContent = `ครอบครอง ${totalRunes} ก้อน`;
+  if (btnToggleRuneStash) {
+    btnToggleRuneStash.addEventListener('click', () => {
+      gameState.isRuneStashHidden = !gameState.isRuneStashHidden;
+      saveGame();
+      renderRuneStash();
+    });
   }
 
   function renderEquipmentAndInventory() {

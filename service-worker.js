@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shadowstrider-v39';
+const CACHE_NAME = 'shadowstrider-v40';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

@@ -96,7 +96,7 @@
     fal: { id: 'fal', name: 'Fal', number: 19, icon: '🪨', statDesc: 'ดาเมจพลังกาย +25%', statType: 'dmg', statVal: 25 }
   };
 
-  // --- Runewords Database (9 Sets Total) ---
+  // --- Runewords Database (20 Sets Total) ---
   App.RUNEWORD_DATABASE = [
     {
       id: 'steel',
@@ -199,6 +199,131 @@
       bonusDmg: 40,
       bonusSta: 35,
       bonusCrit: 15
+    },
+    {
+      id: 'leaf',
+      name: 'Leaf (ใบไม้เพลิงอมตะ)',
+      runes: ['tir', 'ral'],
+      types: ['weapon', 'relic'],
+      typeLabels: 'อาวุธ / เครื่องราง (2 ช่อง)',
+      desc: 'ดาเมจ +28%, Max MP +35, ชาร์จเกจไม้ตายไวขึ้น +18%',
+      bonusDmg: 28,
+      bonusMp: 35,
+      bonusUltCharge: 18
+    },
+    {
+      id: 'nadir',
+      name: 'Nadir (ม่านเงาอเวจี)',
+      runes: ['nef', 'tir'],
+      types: ['armor', 'bracelet'],
+      typeLabels: 'เกราะอก / กำไล (2 ช่อง)',
+      desc: 'ความอึด STA +22%, Max MP +30, โบนัสเหรียญทอง +20%',
+      bonusSta: 22,
+      bonusMp: 30,
+      bonusGold: 20
+    },
+    {
+      id: 'strength',
+      name: 'Strength (พละกำลังอสูร)',
+      runes: ['amn', 'tir'],
+      types: ['weapon'],
+      typeLabels: 'อาวุธ (2 ช่อง)',
+      desc: 'ดาเมจ +32%, ความอึด STA +18%, โบนัส EXP +20%',
+      bonusDmg: 32,
+      bonusSta: 18,
+      bonusExp: 20
+    },
+    {
+      id: 'rhyme',
+      name: 'Rhyme (ท่วงทำนองแห่งโชค)',
+      runes: ['shael', 'eth'],
+      types: ['boots', 'bracelet'],
+      typeLabels: 'รองเท้า / กำไล (2 ช่อง)',
+      desc: 'เข้าสู่ Flow State ไวขึ้น +45%, โบนัสเหรียญทอง +35%, เจาะเกราะบอส +15%',
+      bonusFlow: 45,
+      bonusGold: 35,
+      bonusPierce: 15
+    },
+    {
+      id: 'smoke',
+      name: 'Smoke (หมอกพรางสังหาร)',
+      runes: ['nef', 'lum'],
+      types: ['armor', 'boots'],
+      typeLabels: 'เกราะอก / รองเท้า (2 ช่อง)',
+      desc: 'ความอึด STA +30%, เข้าสู่ Flow State ไวขึ้น +30%, คริติคอล +10%',
+      bonusSta: 30,
+      bonusFlow: 30,
+      bonusCrit: 10
+    },
+    {
+      id: 'white',
+      name: 'White (ศาสตราอาคมบริสุทธิ์)',
+      runes: ['dol', 'io'],
+      types: ['relic', 'ring'],
+      typeLabels: 'เครื่องราง / แหวน (2 ช่อง)',
+      desc: 'Max MP +60, เกจไม้ตายแรงขึ้น +25%, โบนัสเหรียญทอง +25%',
+      bonusMp: 60,
+      bonusUltDmg: 25,
+      bonusGold: 25
+    },
+    {
+      id: 'memory',
+      name: 'Memory (ความทรงจำบรรพกาล)',
+      runes: ['lum', 'io', 'sol'],
+      types: ['relic', 'bracelet'],
+      typeLabels: 'เครื่องราง / กำไล (3 ช่อง)',
+      desc: 'Max MP +75, โบนัส EXP +40%, ชาร์จไม้ตายไว +25%, ดาเมจ +20%',
+      bonusMp: 75,
+      bonusExp: 40,
+      bonusUltCharge: 25,
+      bonusDmg: 20
+    },
+    {
+      id: 'kings_grace',
+      name: "King's Grace (พระคุณราชันย์)",
+      runes: ['amn', 'ral', 'thul'],
+      types: ['weapon'],
+      typeLabels: 'อาวุธ (3 ช่อง)',
+      desc: 'ดาเมจ +42%, คริติคอล +16%, โบนัส EXP +25%, เจาะเกราะบอส +18%',
+      bonusDmg: 42,
+      bonusCrit: 16,
+      bonusExp: 25,
+      bonusPierce: 18
+    },
+    {
+      id: 'wealth',
+      name: 'Wealth (มหาเศรษฐีแห่งเงา)',
+      runes: ['dol', 'ko', 'tir'],
+      types: ['armor', 'ring', 'bracelet'],
+      typeLabels: 'เกราะอก / แหวน / กำไล (3 ช่อง)',
+      desc: 'โบนัสเหรียญทอง +75%, โบนัส EXP +30%, คริติคอล +10%',
+      bonusGold: 75,
+      bonusExp: 30,
+      bonusCrit: 10
+    },
+    {
+      id: 'harmony',
+      name: 'Harmony (เอกภาพแห่งจังหวะวิ่ง)',
+      runes: ['tir', 'ith', 'sol'],
+      types: ['boots', 'ring'],
+      typeLabels: 'รองเท้า / แหวน (3 ช่อง)',
+      desc: 'เข้าสู่ Flow State ไวขึ้น +55%, ดาเมจ +30%, ชาร์จไม้ตายไว +30%, Max MP +35',
+      bonusFlow: 55,
+      bonusDmg: 30,
+      bonusUltCharge: 30,
+      bonusMp: 35
+    },
+    {
+      id: 'obedience',
+      name: 'Obedience (คมหอกสยบฟ้า)',
+      runes: ['hel', 'ko', 'fal'],
+      types: ['weapon'],
+      typeLabels: 'อาวุธ (3 ช่อง)',
+      desc: 'ดาเมจ +55%, เจาะเกราะบอส +35%, คริติคอล +18%, คริติคอลดาเมจ +45%',
+      bonusDmg: 55,
+      bonusPierce: 35,
+      bonusCrit: 18,
+      bonusCritDmg: 0.45
     }
   ];
 

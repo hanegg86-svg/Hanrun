@@ -2319,3 +2319,19 @@ h1, h2, h3, h4,
   text-align: center;
   padding: 6px 8px 2px;
 }
+
+
+/* ============================================================================
+   V40 RUNE STASH HEADER & 20 RUNEWORDS CLEAN STYLES
+   ============================================================================ */
+.rune-header-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.rune-stash-body {
+  margin-top: 8px;
+}
