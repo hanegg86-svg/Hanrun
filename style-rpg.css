@@ -1695,3 +1695,582 @@ body.theme-diablo .chest-card {
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+
+/* ============================================================================
+   V38 CLEAN MINIMAL DARK UI OVERHAUL
+   Flattens ornate Diablo borders/glows/embers into a crisp, clutter-free dark UI
+   ============================================================================ */
+
+:root {
+  --v38-bg: #0a0a0f;
+  --v38-surface: #13131b;
+  --v38-surface-2: #1a1a24;
+  --v38-border: rgba(255, 255, 255, 0.08);
+  --v38-border-strong: rgba(255, 255, 255, 0.14);
+  --v38-text: #f3f4f6;
+  --v38-text-muted: #9ca3af;
+  --v38-accent: #e11d48;
+  --v38-accent-soft: rgba(225, 29, 72, 0.14);
+  --v38-gold: #f59e0b;
+  --v38-blue: #3b82f6;
+  --v38-purple: #a855f7;
+  --v38-green: #10b981;
+  --v38-radius: 14px;
+  --v38-radius-sm: 10px;
+}
+
+/* Kill distracting background canvases, overlays & ripples */
+#diablo-ember-canvas,
+#screen-flash-overlay,
+.touch-ripple {
+  display: none !important;
+}
+
+body,
+body.theme-diablo {
+  background: var(--v38-bg) !important;
+  background-image: none !important;
+  color: var(--v38-text) !important;
+  font-family: 'Sarabun', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+body.theme-diablo::before,
+body.theme-diablo::after,
+.app-container::before,
+.app-container::after {
+  display: none !important;
+  content: none !important;
+}
+
+.app-container {
+  background: transparent !important;
+  max-width: 520px;
+  padding: 10px 12px 92px !important;
+  gap: 12px !important;
+}
+
+/* Remove ornate decorative pseudo-elements & heavy glows from cards */
+.top-nav::before,
+.top-nav::after,
+.boss-card::before,
+.boss-card::after,
+.run-hud::before,
+.run-hud::after,
+.hero-section::before,
+.hero-section::after,
+.card::before,
+.card::after,
+.modal-content::before,
+.modal-content::after,
+.quest-card::before,
+.quest-card::after,
+.bottom-nav::before,
+.bottom-nav::after {
+  display: none !important;
+  content: none !important;
+}
+
+h1, h2, h3, h4,
+.boss-name,
+.player-name,
+.hero-metric-val,
+.section-title,
+.modal-title {
+  font-family: 'Sarabun', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  text-shadow: none !important;
+  letter-spacing: 0 !important;
+}
+
+/* ---------- 1. COMPACT TOP NAV ---------- */
+.top-nav {
+  background: var(--v38-surface) !important;
+  border: 1px solid var(--v38-border) !important;
+  border-radius: var(--v38-radius) !important;
+  box-shadow: none !important;
+  padding: 10px 12px !important;
+  gap: 10px !important;
+}
+
+.avatar-frame {
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 10px !important;
+  background: var(--v38-surface-2) !important;
+  border: 1px solid var(--v38-border-strong) !important;
+  box-shadow: none !important;
+}
+
+.player-name {
+  font-size: 0.96rem !important;
+  font-weight: 700 !important;
+  color: var(--v38-text) !important;
+}
+
+.player-title {
+  font-size: 0.72rem !important;
+  color: var(--v38-text-muted) !important;
+}
+
+.exp-bar-container {
+  height: 5px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: none !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+}
+
+.exp-bar-fill {
+  background: linear-gradient(90deg, #8b5cf6, #ec4899) !important;
+  box-shadow: none !important;
+}
+
+.currency-badge,
+.streak-badge,
+.gold-badge {
+  background: var(--v38-surface-2) !important;
+  border: 1px solid var(--v38-border) !important;
+  border-radius: 8px !important;
+  padding: 4px 8px !important;
+  font-size: 0.78rem !important;
+  box-shadow: none !important;
+}
+
+/* ---------- 2. STREAMLINED BOSS CARD ---------- */
+.boss-card {
+  background: var(--v38-surface) !important;
+  border: 1px solid var(--v38-border) !important;
+  border-radius: var(--v38-radius) !important;
+  box-shadow: none !important;
+  padding: 12px !important;
+}
+
+.boss-header {
+  margin-bottom: 8px !important;
+}
+
+.boss-tag {
+  background: var(--v38-accent-soft) !important;
+  color: #fb7185 !important;
+  border: none !important;
+  border-radius: 6px !important;
+  padding: 2px 8px !important;
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+}
+
+.boss-tier {
+  background: var(--v38-surface-2) !important;
+  border: 1px solid var(--v38-border) !important;
+  color: var(--v38-text-muted) !important;
+  font-size: 0.72rem !important;
+  padding: 2px 8px !important;
+  border-radius: 6px !important;
+}
+
+.btn-boss-reset {
+  background: var(--v38-surface-2) !important;
+  border: 1px solid var(--v38-border) !important;
+  color: var(--v38-text-muted) !important;
+  border-radius: 6px !important;
+  padding: 2px 8px !important;
+  font-size: 0.7rem !important;
+}
+
+.boss-avatar {
+  width: 52px !important;
+  height: 52px !important;
+  font-size: 1.9rem !important;
+  background: var(--v38-surface-2) !important;
+  border: 1px solid var(--v38-border) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+
+.boss-name {
+  font-size: 1rem !important;
+  font-weight: 700 !important;
+  color: var(--v38-text) !important;
+  margin-bottom: 4px !important;
+}
+
+/* Hide verbose flavor paragraph to keep Hunt tab clean */
+.boss-desc {
+  display: none !important;
+}
+
+.boss-elem-badges {
+  gap: 4px !important;
+  margin-bottom: 8px !important;
+}
+
+.boss-elem-chip {
+  font-size: 0.68rem !important;
+  padding: 2px 6px !important;
+  border-radius: 5px !important;
+  box-shadow: none !important;
+}
+
+.boss-hp-container {
+  height: 10px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: none !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+}
+
+.boss-hp-bar {
+  background: linear-gradient(90deg, #dc2626, #f43f5e) !important;
+  box-shadow: none !important;
+}
+
+.boss-hp-text {
+  font-size: 0.74rem !important;
+  color: var(--v38-text-muted) !important;
+  margin-top: 4px !important;
+}
+
+.boss-gimmick-banner {
+  background: rgba(245, 158, 11, 0.08) !important;
+  border: 1px solid rgba(245, 158, 11, 0.2) !important;
+  border-radius: 8px !important;
+  padding: 6px 8px !important;
+  margin-top: 8px !important;
+  font-size: 0.74rem !important;
+}
+
+/* ---------- 3. CLEAN RUN HUD ---------- */
+.run-hud {
+  background: var(--v38-surface) !important;
+  border: 1px solid var(--v38-border) !important;
+  border-radius: var(--v38-radius) !important;
+  box-shadow: none !important;
+  padding: 12px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 10px !important;
+}
+
+.hud-status-row {
+  padding-bottom: 8px !important;
+  border-bottom: 1px solid var(--v38-border) !important;
+  gap: 6px !important;
+}
+
+.gps-badge,
+.voice-toggle-btn,
+.voice-settings-btn,
+.pocket-btn,
+.sim-toggle-btn {
+  background: var(--v38-surface-2) !important;
+  border: 1px solid var(--v38-border) !important;
+  color: var(--v38-text-muted) !important;
+  border-radius: 8px !important;
+  padding: 5px 8px !important;
+  font-size: 0.72rem !important;
+  box-shadow: none !important;
+}
+
+.hr-panel {
+  background: var(--v38-surface-2) !important;
+  border: 1px solid var(--v38-border) !important;
+  border-radius: var(--v38-radius-sm) !important;
+  padding: 8px 10px !important;
+  box-shadow: none !important;
+}
+
+.btn-ble-connect {
+  background: rgba(59, 130, 246, 0.14) !important;
+  border: 1px solid rgba(59, 130, 246, 0.3) !important;
+  color: #93c5fd !important;
+  border-radius: 8px !important;
+  padding: 5px 10px !important;
+  font-size: 0.74rem !important;
+  box-shadow: none !important;
+}
+
+/* Hero Distance & Pace Cards */
+.hud-hero-duo {
+  gap: 8px !important;
+}
+
+.hero-metric-card {
+  background: var(--v38-surface-2) !important;
+  border: 1px solid var(--v38-border) !important;
+  border-radius: var(--v38-radius-sm) !important;
+  padding: 12px 10px !important;
+  box-shadow: none !important;
+}
+
+.hero-metric-label {
+  font-size: 0.72rem !important;
+  color: var(--v38-text-muted) !important;
+  letter-spacing: 0.02em !important;
+}
+
+.hero-metric-val {
+  font-size: 2rem !important;
+  font-weight: 800 !important;
+  color: var(--v38-text) !important;
+  line-height: 1.15 !important;
+}
+
+.hero-metric-unit {
+  font-size: 0.68rem !important;
+  color: var(--v38-text-muted) !important;
+}
+
+.hud-sub-metrics {
+  gap: 8px !important;
+}
+
+.sub-metric-box {
+  background: var(--v38-surface-2) !important;
+  border: 1px solid var(--v38-border) !important;
+  border-radius: var(--v38-radius-sm) !important;
+  padding: 8px 6px !important;
+  box-shadow: none !important;
+}
+
+.sub-label {
+  font-size: 0.68rem !important;
+  color: var(--v38-text-muted) !important;
+}
+
+.sub-val {
+  font-size: 0.88rem !important;
+  font-weight: 700 !important;
+  color: var(--v38-text) !important;
+}
+
+/* ---------- 4. CLEAN MAGIC & ULTIMATE PANELS ---------- */
+.magic-container,
+.ultimate-container {
+  background: var(--v38-surface-2) !important;
+  border: 1px solid var(--v38-border) !important;
+  border-radius: var(--v38-radius-sm) !important;
+  padding: 10px !important;
+  box-shadow: none !important;
+}
+
+.mana-bar-track,
+.ultimate-bar-track {
+  height: 7px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: none !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+}
+
+.mana-bar-fill {
+  background: linear-gradient(90deg, #2563eb, #38bdf8) !important;
+  box-shadow: none !important;
+}
+
+.ultimate-bar-fill {
+  background: linear-gradient(90deg, #9333ea, #ec4899) !important;
+  box-shadow: none !important;
+}
+
+.magic-spells-grid {
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 6px !important;
+  margin-top: 8px !important;
+}
+
+.btn-spell {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid var(--v38-border) !important;
+  border-radius: 8px !important;
+  padding: 7px 6px !important;
+  box-shadow: none !important;
+  min-height: 0 !important;
+}
+
+.btn-spell:not(:disabled):hover,
+.btn-spell:not(:disabled):active {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: var(--v38-border-strong) !important;
+}
+
+/* Hide redundant 3-button ultimate tier row; keep single smart quick-cast button */
+.ultimate-actions-row {
+  display: none !important;
+}
+
+.btn-quick-cast-ult {
+  background: rgba(168, 85, 247, 0.14) !important;
+  border: 1px solid rgba(168, 85, 247, 0.35) !important;
+  border-radius: 10px !important;
+  padding: 9px 12px !important;
+  box-shadow: none !important;
+  margin-top: 8px !important;
+}
+
+.btn-quick-cast-ult:disabled {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border-color: var(--v38-border) !important;
+  opacity: 0.55 !important;
+}
+
+/* Primary Run Controls */
+.run-controls {
+  gap: 8px !important;
+  margin-top: 2px !important;
+}
+
+.btn-run-primary,
+#btn-toggle-run {
+  background: var(--v38-accent) !important;
+  border: none !important;
+  border-radius: 12px !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  padding: 13px 16px !important;
+  box-shadow: none !important;
+}
+
+.btn-run-finish,
+#btn-finish-run {
+  background: var(--v38-surface-2) !important;
+  border: 1px solid var(--v38-border-strong) !important;
+  border-radius: 12px !important;
+  color: var(--v38-text) !important;
+  box-shadow: none !important;
+}
+
+/* ---------- 5. NEMESIS 1.00 KM RACE BANNER & PROFILE SKILLS ---------- */
+.nemesis-race-banner {
+  background: linear-gradient(135deg, rgba(127, 29, 29, 0.28), rgba(24, 24, 36, 0.95)) !important;
+  border: 1px solid rgba(244, 63, 94, 0.35) !important;
+  border-radius: 12px !important;
+  padding: 10px 12px !important;
+  box-shadow: none !important;
+}
+
+.nemesis-race-title {
+  font-size: 0.86rem !important;
+  font-weight: 700 !important;
+  color: #fda4af !important;
+}
+
+.nemesis-gap-badge {
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  padding: 2px 8px !important;
+  border-radius: 999px !important;
+}
+
+.nemesis-race-status {
+  font-size: 0.74rem !important;
+  color: #e5e7eb !important;
+  margin-top: 6px !important;
+  line-height: 1.35 !important;
+}
+
+.nemesis-skills-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.nemesis-skill-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--v38-border);
+  border-radius: 8px;
+  padding: 7px 9px;
+}
+
+.nemesis-skill-icon {
+  font-size: 1.05rem;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+
+.nemesis-skill-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nemesis-skill-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--v38-text);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.nemesis-skill-cond {
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: #fda4af;
+  background: rgba(225, 29, 72, 0.14);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.nemesis-skill-desc {
+  font-size: 0.72rem;
+  color: var(--v38-text-muted);
+  line-height: 1.35;
+}
+
+/* ---------- 6. ALL OTHER TABS, CARDS, MODALS & BOTTOM NAV ---------- */
+.card,
+.hero-section,
+.equipment-panel,
+.inventory-panel,
+.shop-card,
+.quest-card,
+.achievement-card,
+.bestiary-card,
+.history-card,
+.chest-card,
+.nemesis-profile-section,
+.modal-content {
+  background: var(--v38-surface) !important;
+  border: 1px solid var(--v38-border) !important;
+  border-radius: var(--v38-radius) !important;
+  box-shadow: none !important;
+}
+
+.modal-overlay {
+  background: rgba(5, 5, 10, 0.78) !important;
+  backdrop-filter: blur(6px) !important;
+}
+
+.bottom-nav {
+  background: rgba(15, 15, 22, 0.92) !important;
+  backdrop-filter: blur(12px) !important;
+  border-top: 1px solid var(--v38-border) !important;
+  box-shadow: none !important;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom)) !important;
+}
+
+.nav-tab-btn {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 10px !important;
+  color: var(--v38-text-muted) !important;
+  box-shadow: none !important;
+}
+
+.nav-tab-btn.active {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: var(--v38-text) !important;
+}
+
+.nav-tab-btn.active::after {
+  background: var(--v38-accent) !important;
+  box-shadow: none !important;
+}

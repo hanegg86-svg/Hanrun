@@ -330,6 +330,18 @@
       let critDmgMultiplier = critStats.critMultiplier;
       let bossDamageMultiplier = 1.0;
 
+      if (App.NemesisEngine && App.NemesisEngine.getPlayerDebuffs) {
+        const nemDebuffs = App.NemesisEngine.getPlayerDebuffs();
+        if (nemDebuffs) {
+          if (typeof nemDebuffs.dmgMult === 'number' && nemDebuffs.dmgMult !== 1.0) {
+            bossDamageMultiplier *= nemDebuffs.dmgMult;
+          }
+          if (typeof nemDebuffs.critPenalty === 'number' && nemDebuffs.critPenalty > 0) {
+            critChance = Math.max(0, critChance - nemDebuffs.critPenalty);
+          }
+        }
+      }
+
       if (isLoop && currentBoss.id === 'boss_1') {
         if (rollingPace === null || rollingPace > 6.75) {
           bossDamageMultiplier *= 0.65;

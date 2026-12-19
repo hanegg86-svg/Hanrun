@@ -270,7 +270,7 @@
       { id: 'ach_flow60', name: 'Zenith Flow Master (มหาผู้ตรัสรู้โฟลว์สเตท)', desc: 'เข้าสู่สภาวะ Flow State สะสม 60 ครั้ง', target: 60, current: 0, unit: 'ครั้ง', rewardExp: 130000, rewardGold: 32000, claimed: false },
       { id: 'ach_nemesis_first', name: 'Rival Vanquisher (ผู้พิชิตคู่ปรับครั้งแรก)', desc: 'ชนะการวิ่งแข่งคู่ปรับ Nemesis สำเร็จ 1 ครั้ง', target: 1, current: 0, unit: 'ครั้ง', rewardExp: 4500, rewardGold: 1200, claimed: false },
       { id: 'ach_nemesis_5', name: 'Nemesis Dominator (จ้าวสนามเหนือคู่ปรับ)', desc: 'เอาชนะคู่ปรับ Nemesis สะสมครบ 5 ครั้ง', target: 5, current: 0, unit: 'ครั้ง', rewardExp: 35000, rewardGold: 9000, claimed: false },
-      { id: 'ach_nemesis_ko', name: 'Shadow Knockout (น็อกคู่ปรับกลางสนาม)', desc: 'น็อกเอาต์คู่ปรับ Nemesis (KO) ก่อนเข้าเส้นชัย 3 ครั้ง', target: 3, current: 0, unit: 'ครั้ง', rewardExp: 42000, rewardGold: 11000, claimed: false }
+      { id: 'ach_nemesis_ko', name: 'Guard Breaker (ผู้ทลายเกราะคู่ปรับ)', desc: 'ทำลายเกราะคู่ปรับ Nemesis กลางสนามแข่ง 1 กม. ครบ 3 ครั้ง', target: 3, current: 0, unit: 'ครั้ง', rewardExp: 42000, rewardGold: 11000, claimed: false }
     ];
   };
 

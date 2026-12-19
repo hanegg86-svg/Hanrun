@@ -3887,6 +3887,7 @@
   }
 
   function spawnTouchRipple(x, y, variant = '') {
+    return; // Disabled in v38 Clean UI
     const vfxLayer = document.getElementById('vfx-layer');
     if (!vfxLayer) return;
 
@@ -3981,6 +3982,7 @@
 
   // Ambient Rising Hellfire Embers & Arcane Motes Canvas
   function initDiabloEmbers() {
+    return; // Disabled in v38 Clean UI
     const canvas = document.getElementById('diablo-ember-canvas');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -4071,6 +4073,13 @@
   // Expose Core Bridge for CombatEngine, MagicEngine, MapEngine & NemesisEngine
   App.core = {
     getSecondsSinceLastMove: () => Math.max(0, Math.floor((Date.now() - lastGpsMoveTime) / 1000)),
+    breakPlayerFlow: () => {
+      isFlowStateActive = false;
+      rhythmBaselinePace = null;
+      rhythmConsistentDistance = 0.0;
+      flowGraceStrikes = 0;
+      if (flowBadgeEl) flowBadgeEl.style.display = 'none';
+    },
     getBaselineRunnerPace,
     getGameState: () => gameState,
     saveGame,
